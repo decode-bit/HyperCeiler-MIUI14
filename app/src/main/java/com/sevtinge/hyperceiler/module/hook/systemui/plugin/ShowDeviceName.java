@@ -32,6 +32,10 @@ public class ShowDeviceName {
                 return methodData;
             }
         });
+        if (method == null) {
+            HookTool.logW("ShowDeviceName", "com.android.systemui", "onCarrierTextChanged not found");
+            return;
+        }
         hookMethod(method, new HookTool.MethodHook() {
             @Override
             protected void before(XC_MethodHook.MethodHookParam param) throws Throwable {

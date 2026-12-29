@@ -23,7 +23,7 @@ import android.app.*
 import android.content.*
 import android.graphics.*
 import android.util.*
-import com.github.kyuubiran.ezxhelper.ClassUtils.loadClass
+import com.github.kyuubiran.ezxhelper.ClassUtils.loadClassOrNull
 import com.github.kyuubiran.ezxhelper.HookFactory.`-Static`.createHook
 import com.github.kyuubiran.ezxhelper.finders.MethodFinder.`-Static`.methodFinder
 import com.sevtinge.hyperceiler.module.base.*
@@ -77,6 +77,13 @@ class StickyFloatingWindowsForSystemUI : BaseHook() {
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     override fun init() {
+        val taskOpsCls = loadClassOrNull("com.android.wm.shell.miuifreeform.MiuiInfinityModeTaskOperations")
+        val taskInfoCls = loadClassOrNull("com.android.wm.shell.miuifreeform.MiuiFreeformModeTaskInfo")
+        val baseDecoCls = loadClassOrNull("com.android.wm.shell.miuimultiwinswitch.miuiwindowdecor.MiuiBaseWindowDecoration")
+        if (taskOpsCls == null && taskInfoCls == null && baseDecoCls == null) {
+            logW(TAG, lpparam.packageName, "HyperOS freeform shell classes not found, skipping")
+            return
+        }
 
         findContext(FLAG_ALL).registerReceiver(
             object : BroadcastReceiver() {
@@ -89,9 +96,7 @@ class StickyFloatingWindowsForSystemUI : BaseHook() {
             IntentFilter(ACTION_PREFIX + "syncFwApps")
         )
 
-        loadClass(
-            "com.android.wm.shell.miuifreeform.MiuiInfinityModeTaskOperations",
-        ).methodFinder().filterByName("resizedTask").single().createHook {
+        taskOpsCls?.methodFinder()?.filterByName("resizedTask")?.firstOrNull()?.createHook {
             after {
                 val taskWrapperInfo = it.args[0]
                 val scale = taskWrapperInfo.callMethod("getDestinationNormalScale") as Float
@@ -105,9 +110,7 @@ class StickyFloatingWindowsForSystemUI : BaseHook() {
                 }
             }
         }
-        loadClass(
-            "com.android.wm.shell.miuifreeform.MiuiInfinityModeTaskOperations",
-        ).methodFinder().filterByName("setFreeformDestBoundsAndScale").single().createHook {
+        taskOpsCls?.methodFinder()?.filterByName("setFreeformDestBoundsAndScale")?.firstOrNull()?.createHook {
             after {
                 val pkgName = it.args[0].getObjectField("mPackageName").toString()
                 val rect = it.args[1] as Rect
@@ -121,9 +124,7 @@ class StickyFloatingWindowsForSystemUI : BaseHook() {
                 updateFwApps(context, pkgName, scale, rect)
             }
         }
-        loadClass(
-            "com.android.wm.shell.miuifreeform.MiuiFreeformModeTaskInfo",
-        ).methodFinder().filterByName("setBounds").single().createHook {
+        taskInfoCls?.methodFinder()?.filterByName("setBounds")?.firstOrNull()?.createHook {
             after {
                 val rect = it.args[0] as Rect? ?: return@after
                 val mMode = it.thisObject.getObjectField("mMode") as Int
@@ -136,9 +137,7 @@ class StickyFloatingWindowsForSystemUI : BaseHook() {
                 updateFwApps(context, pkgName, null, rect)
             }
         }
-        loadClass(
-            "com.android.wm.shell.miuifreeform.MiuiFreeformModeTaskInfo",
-        ).methodFinder().filterByName("setScale").single().createHook {
+        taskInfoCls?.methodFinder()?.filterByName("setScale")?.firstOrNull()?.createHook {
             after {
                 val scale = it.args[0] as Float
                 if (scale.isNaN()) return@after
@@ -154,9 +153,7 @@ class StickyFloatingWindowsForSystemUI : BaseHook() {
                 updateFwApps(context, pkgName, scale, null)
             }
         }
-        loadClass(
-            "com.android.wm.shell.miuimultiwinswitch.miuiwindowdecor.MiuiBaseWindowDecoration",
-        ).methodFinder().filterByName("updateViews").single().createHook {
+        baseDecoCls?.methodFinder()?.filterByName("updateViews")?.firstOrNull()?.createHook {
             before {
                 val taskInfo =
                     it.thisObject.getObjectField("mTaskInfo") as ActivityManager.RunningTaskInfo

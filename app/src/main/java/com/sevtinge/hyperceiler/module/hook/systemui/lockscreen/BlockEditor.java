@@ -27,9 +27,13 @@ public class BlockEditor extends BaseHook {
     public void init() {
 
         mKeyguardEditorHelperCls = findClassIfExists("com.android.keyguard.KeyguardEditorHelper");
+        if (mKeyguardEditorHelperCls == null) {
+            logW(TAG, lpparam.packageName, "KeyguardEditorHelper not found on current SystemUI version");
+            return;
+        }
         findAndHookMethod(mKeyguardEditorHelperCls, "checkIfStartEditActivity", new replaceHookedMethod() {
             @Override
-            protected Object replace(MethodHookParam param) throws Throwable {
+            protected Object replace(MethodHookParam param) {
                 return null;
             }
         });

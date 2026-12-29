@@ -68,15 +68,19 @@ class MediaControlPanelBackgroundMix : BaseHook() {
             loadClassOrNull("com.android.systemui.media.controls.ui.binder.SeekBarObserver")
         } else {
             loadClassOrNull("com.android.systemui.media.controls.models.player.SeekBarObserver")
-        }
+        } ?: loadClassOrNull("com.android.systemui.media.SeekBarObserver")
         val playerTwoCircleView = if (isMoreAndroidVersion(35)) {
             loadClassOrNull("com.miui.systemui.notification.media.PlayerTwoCircleView")
         } else {
             loadClassOrNull("com.android.systemui.statusbar.notification.mediacontrol.PlayerTwoCircleView")
         }
+        if (miuiMediaControlPanel == null && playerTwoCircleView == null) {
+            logW(TAG, lpparam.packageName, "MiuiMediaControlPanel and PlayerTwoCircleView not found")
+            return
+        }
         val statusBarStateControllerImpl = loadClassOrNull("com.android.systemui.statusbar.StatusBarStateControllerImpl")
         val miuiStubClass = loadClassOrNull("miui.stub.MiuiStub")
-        val miuiStubInstance = XposedHelpers.getStaticObjectField(miuiStubClass, "INSTANCE")
+        val miuiStubInstance = miuiStubClass?.let { XposedHelpers.getStaticObjectField(it, "INSTANCE") }
 
         if (mPrefsMap.getBoolean("system_ui_control_center_remove_media_control_panel_background")) {
             removeBackground(notificationUtil, miuiMediaControlPanel, playerTwoCircleView, seekBarObserver, statusBarStateControllerImpl, miuiStubInstance)
@@ -92,7 +96,7 @@ class MediaControlPanelBackgroundMix : BaseHook() {
         playerTwoCircleView: Class<*>?,
         seekBarObserver: Class<*>?,
         statusBarStateControllerImpl: Class<*>?,
-        miuiStubInstance: Any
+        miuiStubInstance: Any?
     ) {
         try {
             var lockScreenStatus: Boolean? = null
@@ -100,7 +104,7 @@ class MediaControlPanelBackgroundMix : BaseHook() {
 
             // 导致拖动 SeekBar 改变歌曲标题/艺术家名字颜色的实际位置不在这里，目前暂时作为代替解决方案。
             if (isMoreHyperOSVersion(2f)) {
-                seekBarObserver?.methodFinder()?.filterByName("onChanged")?.first()
+                seekBarObserver?.methodFinder()?.filterByName("onChanged")?.firstOrNull()
                     ?.createBeforeHook {
                         val context = AndroidAppHelper.currentApplication().applicationContext
                         val isBackgroundBlurOpened =
@@ -123,7 +127,7 @@ class MediaControlPanelBackgroundMix : BaseHook() {
             }
 
             var mediaControlPanelInstance: Any? = null
-            miuiMediaControlPanel?.methodFinder()?.filterByName("bindPlayer")?.first()
+            miuiMediaControlPanel?.methodFinder()?.filterByName("bindPlayer")?.firstOrNull()
                 ?.createAfterHook {
                     mediaControlPanelInstance = it.thisObject
                     val context =
@@ -213,7 +217,7 @@ class MediaControlPanelBackgroundMix : BaseHook() {
                     }
                 }
 
-            playerTwoCircleView?.methodFinder()?.filterByName("onDraw")?.first()
+            playerTwoCircleView?.methodFinder()?.filterByName("onDraw")?.firstOrNull()
                 ?.createBeforeHook {
                     val context = AndroidAppHelper.currentApplication().applicationContext
 
@@ -234,67 +238,70 @@ class MediaControlPanelBackgroundMix : BaseHook() {
                         getNotificationElementRoundRect(context)
                     )
 
-                    val mSysUIProvider = XposedHelpers.getObjectField(miuiStubInstance, "mSysUIProvider")
-                    val mStatusBarStateController = XposedHelpers.getObjectField(mSysUIProvider, "mStatusBarStateController")
-                    val getLazyClass = XposedHelpers.callMethod(mStatusBarStateController, "get")
-                    val getState = XposedHelpers.callMethod(getLazyClass, "getState")
+                    if (miuiStubInstance != null) {
+                        val mSysUIProvider = XposedHelpers.getObjectField(miuiStubInstance, "mSysUIProvider")
+                        val mStatusBarStateController = XposedHelpers.getObjectField(mSysUIProvider, "mStatusBarStateController")
+                        val getLazyClass = XposedHelpers.callMethod(mStatusBarStateController, "get")
+                        val getState = XposedHelpers.callMethod(getLazyClass, "getState")
 
-                    (it.thisObject as ImageView).apply {
-                        getNotificationElementBlendColors(context, getState == 1, isDarkMode())?.let { iArr ->
-                            setMiBackgroundBlendColors(iArr, 1f)
+                        (it.thisObject as ImageView).apply {
+                            getNotificationElementBlendColors(context, getState == 1, isDarkMode())?.let { iArr ->
+                                setMiBackgroundBlendColors(iArr, 1f)
+                            }
                         }
-                    }
 
-                    statusBarStateControllerImpl?.methodFinder()?.filterByName("getState")
-                        ?.first()?.createAfterHook { hookParam1 ->
-                            val getStatusBarState = hookParam1.result as Int
-                            val isInLockScreen = getStatusBarState == 1
-                            val isDarkMode = isDarkMode()
-                            if (lockScreenStatus == null || darkModeStatus == null || lockScreenStatus != isInLockScreen || darkModeStatus != isDarkMode) {                                lockScreenStatus = isInLockScreen
-                                darkModeStatus = isDarkMode
-                                (it.thisObject as ImageView).apply {
-                                    getNotificationElementBlendColors(context, getState == 1, isDarkMode())?.let { iArr ->
-                                        setMiBackgroundBlendColors(iArr, 1f)
+                        statusBarStateControllerImpl?.methodFinder()?.filterByName("getState")
+                            ?.firstOrNull()?.createAfterHook { hookParam1 ->
+                                val getStatusBarState = hookParam1.result as Int
+                                val isInLockScreen = getStatusBarState == 1
+                                val isDarkMode = isDarkMode()
+                                if (lockScreenStatus == null || darkModeStatus == null || lockScreenStatus != isInLockScreen || darkModeStatus != isDarkMode) {
+                                    lockScreenStatus = isInLockScreen
+                                    darkModeStatus = isDarkMode
+                                    (it.thisObject as ImageView).apply {
+                                        getNotificationElementBlendColors(context, getState == 1, isDarkMode())?.let { iArr ->
+                                            setMiBackgroundBlendColors(iArr, 1f)
+                                        }
                                     }
-                                }
 
-                                if (mediaControlPanelInstance != null) {
-                                    val isBackgroundBlurOpened = XposedHelpers.callStaticMethod(notificationUtil, "isBackgroundBlurOpened", context) as Boolean
-                                    if (isBackgroundBlurOpened) {
-                                        val mMediaViewHolder = mediaControlPanelInstance!!.objectHelper().getObjectOrNullUntilSuperclass("mMediaViewHolder")
-                                        if (mMediaViewHolder != null) {
-                                            val action0 = mMediaViewHolder.objectHelper().getObjectOrNullAs<ImageButton>("action0")
-                                            val action1 = mMediaViewHolder.objectHelper().getObjectOrNullAs<ImageButton>("action1")
-                                            val action2 = mMediaViewHolder.objectHelper().getObjectOrNullAs<ImageButton>("action2")
-                                            val action3 = mMediaViewHolder.objectHelper().getObjectOrNullAs<ImageButton>("action3")
-                                            val action4 = mMediaViewHolder.objectHelper().getObjectOrNullAs<ImageButton>("action4")
-                                            val titleText = mMediaViewHolder.objectHelper().getObjectOrNullAs<TextView>("titleText")
-                                            val artistText = mMediaViewHolder.objectHelper().getObjectOrNullAs<TextView>("artistText")
-                                            val seamlessIcon = mMediaViewHolder.objectHelper().getObjectOrNullAs<ImageView>("seamlessIcon")
-                                            val seekBar = mMediaViewHolder.objectHelper().getObjectOrNullAs<SeekBar>("seekBar")
-                                            val elapsedTimeView = mMediaViewHolder.objectHelper().getObjectOrNullAs<TextView>("elapsedTimeView")
-                                            val totalTimeView = mMediaViewHolder.objectHelper().getObjectOrNullAs<TextView>("totalTimeView")
-                                            val grey = if (isDarkMode()) Color.LTGRAY else Color.DKGRAY
-                                            val color = if (isDarkMode()) Color.WHITE else Color.BLACK
-                                            artistText?.setTextColor(grey)
-                                            elapsedTimeView?.setTextColor(grey)
-                                            totalTimeView?.setTextColor(grey)
-                                            action0?.setColorFilter(color)
-                                            action1?.setColorFilter(color)
-                                            action2?.setColorFilter(color)
-                                            action3?.setColorFilter(color)
-                                            action4?.setColorFilter(color)
-                                            titleText?.setTextColor(color)
-                                            seamlessIcon?.setColorFilter(color)
-                                            seekBar?.progressDrawable?.colorFilter = colorFilter(grey)
+                                    if (mediaControlPanelInstance != null) {
+                                        val isBackgroundBlurOpened = XposedHelpers.callStaticMethod(notificationUtil, "isBackgroundBlurOpened", context) as Boolean
+                                        if (isBackgroundBlurOpened) {
+                                            val mMediaViewHolder = mediaControlPanelInstance!!.objectHelper().getObjectOrNullUntilSuperclass("mMediaViewHolder")
+                                            if (mMediaViewHolder != null) {
+                                                val action0 = mMediaViewHolder.objectHelper().getObjectOrNullAs<ImageButton>("action0")
+                                                val action1 = mMediaViewHolder.objectHelper().getObjectOrNullAs<ImageButton>("action1")
+                                                val action2 = mMediaViewHolder.objectHelper().getObjectOrNullAs<ImageButton>("action2")
+                                                val action3 = mMediaViewHolder.objectHelper().getObjectOrNullAs<ImageButton>("action3")
+                                                val action4 = mMediaViewHolder.objectHelper().getObjectOrNullAs<ImageButton>("action4")
+                                                val titleText = mMediaViewHolder.objectHelper().getObjectOrNullAs<TextView>("titleText")
+                                                val artistText = mMediaViewHolder.objectHelper().getObjectOrNullAs<TextView>("artistText")
+                                                val seamlessIcon = mMediaViewHolder.objectHelper().getObjectOrNullAs<ImageView>("seamlessIcon")
+                                                val seekBar = mMediaViewHolder.objectHelper().getObjectOrNullAs<SeekBar>("seekBar")
+                                                val elapsedTimeView = mMediaViewHolder.objectHelper().getObjectOrNullAs<TextView>("elapsedTimeView")
+                                                val totalTimeView = mMediaViewHolder.objectHelper().getObjectOrNullAs<TextView>("totalTimeView")
+                                                val grey = if (isDarkMode()) Color.LTGRAY else Color.DKGRAY
+                                                val color = if (isDarkMode()) Color.WHITE else Color.BLACK
+                                                artistText?.setTextColor(grey)
+                                                elapsedTimeView?.setTextColor(grey)
+                                                totalTimeView?.setTextColor(grey)
+                                                action0?.setColorFilter(color)
+                                                action1?.setColorFilter(color)
+                                                action2?.setColorFilter(color)
+                                                action3?.setColorFilter(color)
+                                                action4?.setColorFilter(color)
+                                                titleText?.setTextColor(color)
+                                                seamlessIcon?.setColorFilter(color)
+                                                seekBar?.progressDrawable?.colorFilter = colorFilter(grey)
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
+                    }
                 }
 
-            playerTwoCircleView?.methodFinder()?.filterByName("setBackground")?.first()
+            playerTwoCircleView?.methodFinder()?.filterByName("setBackground")?.firstOrNull()
                 ?.createBeforeHook {
                     val context = AndroidAppHelper.currentApplication().applicationContext
                     val isBackgroundBlurOpened =
@@ -315,7 +322,7 @@ class MediaControlPanelBackgroundMix : BaseHook() {
     ) {
         try {
             //  获取 Icon
-            miuiMediaControlPanel?.methodFinder()?.filterByName("bindPlayer")?.first()?.createHook {
+            miuiMediaControlPanel?.methodFinder()?.filterByName("bindPlayer")?.firstOrNull()?.createHook {
                 before {
                     artwork = it.args[0].objectHelper().getObjectOrNullAs<Icon>("artwork")
                         ?: return@before
@@ -323,7 +330,7 @@ class MediaControlPanelBackgroundMix : BaseHook() {
             }
 
             // 重写 onDraw
-            playerTwoCircleView?.methodFinder()?.filterByName("onDraw")?.first()?.createHook {
+            playerTwoCircleView?.methodFinder()?.filterByName("onDraw")?.firstOrNull()?.createHook {
                 before {
                     (it.thisObject.objectHelper().getObjectOrNullAs<Paint>("mPaint1"))?.alpha = 0
                     (it.thisObject.objectHelper().getObjectOrNullAs<Paint>("mPaint2"))?.alpha = 0
@@ -332,7 +339,7 @@ class MediaControlPanelBackgroundMix : BaseHook() {
             }
 
             // 重写 setBackground
-            playerTwoCircleView?.methodFinder()?.filterByName("setBackground")?.first()
+            playerTwoCircleView?.methodFinder()?.filterByName("setBackground")?.firstOrNull()
                 ?.createHook {
                     replace {
                         if (artwork == null) return@replace it

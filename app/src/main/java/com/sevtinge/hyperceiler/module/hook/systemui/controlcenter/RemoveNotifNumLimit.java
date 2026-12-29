@@ -27,17 +27,27 @@ import com.sevtinge.hyperceiler.module.base.BaseHook;
 public class RemoveNotifNumLimit extends BaseHook {
     @Override
     public void init() throws NoSuchMethodException {
-        findAndHookMethod("com.android.systemui.statusbar.notification.collection.coordinator.CountLimitCoordinator", "attach", "com.android.systemui.statusbar.notification.collection.NotifPipeline", new replaceHookedMethod() {
-            @Override
-            protected Object replace(MethodHookParam param) throws Throwable {
-                return null;
-            }
-        });
-        findAndHookMethod("com.android.systemui.statusbar.notification.collection.coordinator.CountLimitCoordinator$$ExternalSyntheticLambda0", "onViewBound", "com.android.systemui.statusbar.notification.collection.NotificationEntry", new replaceHookedMethod() {
-            @Override
-            protected Object replace(MethodHookParam param) throws Throwable {
-                return null;
-            }
-        });
+        Class<?> coordinatorCls = findClassIfExists("com.android.systemui.statusbar.notification.collection.coordinator.CountLimitCoordinator");
+        Class<?> lambdaCls = findClassIfExists("com.android.systemui.statusbar.notification.collection.coordinator.CountLimitCoordinator$$ExternalSyntheticLambda0");
+        if (coordinatorCls == null && lambdaCls == null) {
+            logW(TAG, lpparam.packageName, "CountLimitCoordinator not found on current SystemUI version");
+            return;
+        }
+        if (coordinatorCls != null) {
+            findAndHookMethod(coordinatorCls, "attach", "com.android.systemui.statusbar.notification.collection.NotifPipeline", new replaceHookedMethod() {
+                @Override
+                protected Object replace(MethodHookParam param) {
+                    return null;
+                }
+            });
+        }
+        if (lambdaCls != null) {
+            findAndHookMethod(lambdaCls, "onViewBound", "com.android.systemui.statusbar.notification.collection.NotificationEntry", new replaceHookedMethod() {
+                @Override
+                protected Object replace(MethodHookParam param) {
+                    return null;
+                }
+            });
+        }
     }
 }

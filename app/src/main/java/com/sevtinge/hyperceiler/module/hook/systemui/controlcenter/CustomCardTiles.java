@@ -20,6 +20,7 @@ package com.sevtinge.hyperceiler.module.hook.systemui.controlcenter;
 
 import static com.sevtinge.hyperceiler.utils.devicesdk.SystemSDKKt.isMoreHyperOSVersion;
 import static com.sevtinge.hyperceiler.utils.log.XposedLogUtils.logE;
+import static com.sevtinge.hyperceiler.utils.log.XposedLogUtils.logW;
 import static de.robv.android.xposed.XposedHelpers.findAndHookMethod;
 
 import android.content.Context;
@@ -49,73 +50,88 @@ public class CustomCardTiles {
 
 
     public static void initCustomCardTiles(ClassLoader classLoader, List<String> cardStyleTiles) {
-        findAndHookMethod("miui.systemui.controlcenter.qs.QSController", classLoader,
-                "getCardStyleTileSpecs",
-                new XC_MethodHook() {
-                    @Override
-                    protected void beforeHookedMethod(XC_MethodHook.MethodHookParam param)  {
-                        param.setResult(cardStyleTiles);
-                    }
-                });
-
-        XposedHelpers.findAndHookConstructor("miui.systemui.controlcenter.qs.tileview.QSCardItemView", classLoader,
-                Context.class, AttributeSet.class,
-                new XC_MethodHook() {
-                    @Override
-                    protected void afterHookedMethod(MethodHookParam param) {
-                        LinearLayout linearLayout = (LinearLayout) param.thisObject;
-                        idEnable = linearLayout.getContext().getResources().getIdentifier("qs_card_wifi_background_enabled",
-                                "drawable", "miui.systemui.plugin");
-                        idDisabled = linearLayout.getContext().getResources().getIdentifier("qs_card_wifi_background_disabled",
-                                "drawable", "miui.systemui.plugin");
-                        int cornerRadius = linearLayout.getContext().getResources().getIdentifier(
-                                "control_center_universal_corner_radius", "dimen", "miui.systemui.plugin");
-                        cornerRadiusF = linearLayout.getContext().getResources().getDimensionPixelSize(cornerRadius);
-                    }
-                }
-        );
-
-        findAndHookMethod("miui.systemui.controlcenter.qs.tileview.QSCardItemView", classLoader,
-                "updateBackground", new XC_MethodHook(XCallback.PRIORITY_HIGHEST) {
-                    @Override
-                    protected void afterHookedMethod(MethodHookParam param) {
-                        Object state = XposedHelpers.getObjectField(param.thisObject, "state");
-                        String spec = (String) XposedHelpers.getObjectField(state, "spec");
-                        int i = XposedHelpers.getIntField(state, "state");
-                        switch (spec) {
-                            case TAG_BT, TAG_CELL, TAG_FLASHLIGHT, TAG_WIFI, TAG_VOWIFI1, TAG_VOWIFI2:
-                                break;
-                            default:
-                                LinearLayout linearLayout = (LinearLayout) param.thisObject;
-                                if (i == 2) {
-                                    if (idDisabled == -1 || idEnable == -1) {
-                                        logE(TAG, "id is -1!!");
-                                        return;
-                                    }
-                                    Drawable enable = linearLayout.getContext().getTheme().
-                                            getResources().getDrawable(idEnable, linearLayout.getContext().getTheme());
-                                    linearLayout.setBackground(enable);
-                                    XposedHelpers.callMethod(param.thisObject, "setCornerRadius", cornerRadiusF);
-                                } else if (i == 1) {
-                                    Drawable disabled = linearLayout.getContext().getTheme().
-                                            getResources().getDrawable(idDisabled, linearLayout.getContext().getTheme());
-                                    linearLayout.setBackground(disabled);
-                                    XposedHelpers.callMethod(param.thisObject, "setCornerRadius", cornerRadiusF);
-                                }
-                        }
-                    }
-                }
-        );
-
-        if (isMoreHyperOSVersion(2f)) {
-            findAndHookMethod("miui.systemui.controlcenter.panel.main.qs.QSCardsController", classLoader,
-                    "createVoWifiTiles",
+        Class<?> qsControllerCls = XposedHelpers.findClassIfExists("miui.systemui.controlcenter.qs.QSController", classLoader);
+        if (qsControllerCls != null) {
+            findAndHookMethod(qsControllerCls,
+                    "getCardStyleTileSpecs",
                     new XC_MethodHook() {
                         @Override
-                        protected void beforeHookedMethod(XC_MethodHook.MethodHookParam param)  {
-                            param.setResult(null);
+                        protected void beforeHookedMethod(XC_MethodHook.MethodHookParam param) {
+                            param.setResult(cardStyleTiles);
                         }
                     });
+        } else {
+            logW(TAG, "miui.systemui.plugin", "QSController not found on current plugin version");
+        }
+
+        Class<?> cardItemViewCls = XposedHelpers.findClassIfExists("miui.systemui.controlcenter.qs.tileview.QSCardItemView", classLoader);
+        if (cardItemViewCls != null) {
+            XposedHelpers.findAndHookConstructor(cardItemViewCls,
+                    Context.class, AttributeSet.class,
+                    new XC_MethodHook() {
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            LinearLayout linearLayout = (LinearLayout) param.thisObject;
+                            idEnable = linearLayout.getContext().getResources().getIdentifier("qs_card_wifi_background_enabled",
+                                    "drawable", "miui.systemui.plugin");
+                            idDisabled = linearLayout.getContext().getResources().getIdentifier("qs_card_wifi_background_disabled",
+                                    "drawable", "miui.systemui.plugin");
+                            int cornerRadius = linearLayout.getContext().getResources().getIdentifier(
+                                    "control_center_universal_corner_radius", "dimen", "miui.systemui.plugin");
+                            cornerRadiusF = linearLayout.getContext().getResources().getDimensionPixelSize(cornerRadius);
+                        }
+                    }
+            );
+
+            findAndHookMethod(cardItemViewCls,
+                    "updateBackground", new XC_MethodHook(XCallback.PRIORITY_HIGHEST) {
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            Object state = XposedHelpers.getObjectField(param.thisObject, "state");
+                            String spec = (String) XposedHelpers.getObjectField(state, "spec");
+                            int i = XposedHelpers.getIntField(state, "state");
+                            switch (spec) {
+                                case TAG_BT, TAG_CELL, TAG_FLASHLIGHT, TAG_WIFI, TAG_VOWIFI1, TAG_VOWIFI2:
+                                    break;
+                                default:
+                                    LinearLayout linearLayout = (LinearLayout) param.thisObject;
+                                    if (i == 2) {
+                                        if (idDisabled == -1 || idEnable == -1) {
+                                            logE(TAG, "id is -1!!");
+                                            return;
+                                        }
+                                        Drawable enable = linearLayout.getContext().getTheme().
+                                                getResources().getDrawable(idEnable, linearLayout.getContext().getTheme());
+                                        linearLayout.setBackground(enable);
+                                        XposedHelpers.callMethod(param.thisObject, "setCornerRadius", cornerRadiusF);
+                                    } else if (i == 1) {
+                                        Drawable disabled = linearLayout.getContext().getTheme().
+                                                getResources().getDrawable(idDisabled, linearLayout.getContext().getTheme());
+                                        linearLayout.setBackground(disabled);
+                                        XposedHelpers.callMethod(param.thisObject, "setCornerRadius", cornerRadiusF);
+                                    }
+                            }
+                        }
+                    }
+            );
+        } else {
+            logW(TAG, "miui.systemui.plugin", "QSCardItemView not found on current plugin version");
+        }
+
+        if (isMoreHyperOSVersion(2f)) {
+            Class<?> qsCardsControllerCls = XposedHelpers.findClassIfExists("miui.systemui.controlcenter.panel.main.qs.QSCardsController", classLoader);
+            if (qsCardsControllerCls != null) {
+                findAndHookMethod(qsCardsControllerCls,
+                        "createVoWifiTiles",
+                        new XC_MethodHook() {
+                            @Override
+                            protected void beforeHookedMethod(XC_MethodHook.MethodHookParam param) {
+                                param.setResult(null);
+                            }
+                        });
+            } else {
+                logW(TAG, "miui.systemui.plugin", "QSCardsController not found on current plugin version");
+            }
         }
     }
 }

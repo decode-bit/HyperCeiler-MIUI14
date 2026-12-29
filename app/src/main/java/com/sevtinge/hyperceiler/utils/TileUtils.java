@@ -35,7 +35,10 @@ import com.sevtinge.hyperceiler.R;
 import com.sevtinge.hyperceiler.module.base.BaseHook;
 import com.sevtinge.hyperceiler.module.base.tool.ResourcesTool;
 
+import java.lang.reflect.Method;
+
 import de.robv.android.xposed.XC_MethodHook.MethodHookParam;
+import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 
 public abstract class TileUtils extends BaseHook {
@@ -61,6 +64,10 @@ public abstract class TileUtils extends BaseHook {
             return;
         }
         Class<?> myTile = customClass();
+        if (myTile == null) {
+            logW(TAG, "com.android.systemui", "customClass is null");
+            return;
+        }
         mResourceIcon = findClass("com.android.systemui.qs.tileimpl.QSTileImpl$ResourceIcon");
         SystemUiHook();
         customTileProvider();
@@ -140,6 +147,7 @@ public abstract class TileUtils extends BaseHook {
         MethodHook handleLongClickHook = new MethodHook() {
             @Override
             protected void before(MethodHookParam param) {
+                if (!myTile.isInstance(param.thisObject)) return;
                 String tileName = (String) XposedHelpers.getAdditionalInstanceField(param.thisObject, "customName");
                 Intent intent = null;
                 if (tileName != null) {
@@ -157,16 +165,16 @@ public abstract class TileUtils extends BaseHook {
                 }
             }
         };
-        try {
-            if (isMoreAndroidVersion(35)) {
-                myTile.getDeclaredMethod("handleLongClick", expandableClz);
-                findAndHookMethod(myTile, "handleLongClick", expandableClz, handleLongClickHook);
-            } else {
-                myTile.getDeclaredMethod("handleLongClick", View.class);
-                findAndHookMethod(myTile, "handleLongClick", View.class, handleLongClickHook);
-            }
-        } catch (NoSuchMethodException e) {
-            logE(TAG, "com.android.systemui", "Don't Have handleLongClick: " + e);
+        Method handleLongClickMethod = null;
+        for (Class<?> c = myTile; c != null && handleLongClickMethod == null; c = c.getSuperclass()) {
+            handleLongClickMethod = isMoreAndroidVersion(35)
+                    ? (expandableClz != null ? XposedHelpers.findMethodExactIfExists(c, "handleLongClick", expandableClz) : null)
+                    : XposedHelpers.findMethodExactIfExists(c, "handleLongClick", View.class);
+        }
+        if (handleLongClickMethod != null) {
+            XposedBridge.hookMethod(handleLongClickMethod, handleLongClickHook);
+        } else {
+            logW(TAG, "com.android.systemui", "handleLongClick not found on " + myTile.getName());
         }
 
         MethodHook handleClickHook = new MethodHook() {
@@ -418,50 +426,43 @@ public abstract class TileUtils extends BaseHook {
 
     /* 新版系统界面磁贴开启关闭时会显示的文字 */
     private void showStateMessage(Class<?> myTile) {
-        try {
-            if (!needOverride()) {
-                myTile.getDeclaredMethod("handleShowStateMessage");
-                findAndHookMethod(myTile, "handleShowStateMessage", new MethodHook() {
-                        @Override
-                        protected void before(MethodHookParam param) {
-                            try {
-                                XposedHelpers.callMethod(param.thisObject, "showStateMessage",
-                                    XposedHelpers.callMethod(param.thisObject, "getStateMessage"));
-                            } catch (Throwable t) {
-                                // try {
-                                //     @SuppressLint("PrivateApi") Class<?> QSTileImpl = Class.forName("com.android.systemui.qs.tileimpl.QSTileImpl");
-                                //     Method handleShowStateMessage = QSTileImpl.getDeclaredMethod("handleShowStateMessage");
-                                //     handleShowStateMessage.invoke(null);
-                                // } catch (ReflectiveOperationException e) {
-                                //     logE("showStateMessage", " Find class or call method error: " + e);
-                                // }
-                                String string;
-                                Object o = XposedHelpers.getObjectField(param.thisObject, "mState");
-                                int i = (int) XposedHelpers.getObjectField(o, "state");
-                                Context context = (Context) XposedHelpers.getObjectField(param.thisObject, "mContext");
-                                if (i != 1) {
-                                    if (i != 2) {
-                                        string = null;
-                                    } else {
-                                        string = context.getResources().getString(
-                                            R.string.quick_settings_state_change_message_on_my,
-                                            XposedHelpers.callMethod(param.thisObject, "getTileLabel"));
-                                    }
+        if (!needOverride()) {
+            Method showStateMsgMethod = XposedHelpers.findMethodExactIfExists(myTile, "handleShowStateMessage");
+            if (showStateMsgMethod == null) {
+                logW(TAG, "com.android.systemui", "handleShowStateMessage not found on " + myTile.getName() + ", skipping");
+                return;
+            }
+            XposedBridge.hookMethod(showStateMsgMethod, new MethodHook() {
+                    @Override
+                    protected void before(MethodHookParam param) {
+                        if (!myTile.isInstance(param.thisObject)) return;
+                        try {
+                            XposedHelpers.callMethod(param.thisObject, "showStateMessage",
+                                XposedHelpers.callMethod(param.thisObject, "getStateMessage"));
+                        } catch (Throwable t) {
+                            String string;
+                            Object o = XposedHelpers.getObjectField(param.thisObject, "mState");
+                            int i = (int) XposedHelpers.getObjectField(o, "state");
+                            Context context = (Context) XposedHelpers.getObjectField(param.thisObject, "mContext");
+                            if (i != 1) {
+                                if (i != 2) {
+                                    string = null;
                                 } else {
                                     string = context.getResources().getString(
-                                        R.string.quick_settings_state_change_message_off_my,
+                                        R.string.quick_settings_state_change_message_on_my,
                                         XposedHelpers.callMethod(param.thisObject, "getTileLabel"));
                                 }
-                                XposedHelpers.callMethod(param.thisObject, "showStateMessage", string);
+                            } else {
+                                string = context.getResources().getString(
+                                    R.string.quick_settings_state_change_message_off_my,
+                                    XposedHelpers.callMethod(param.thisObject, "getTileLabel"));
                             }
-                            // XposedHelpers.callMethod(param.thisObject, "getTileLabel");
-                            param.setResult(null);
+                            XposedHelpers.callMethod(param.thisObject, "showStateMessage", string);
                         }
+                        param.setResult(null);
                     }
-                );
-            }
-        } catch (NoSuchMethodException e) {
-            logE(TAG, "com.android.systemui", "Don't Have handleShowStateMessage: " + e);
+                }
+            );
         }
     }
 

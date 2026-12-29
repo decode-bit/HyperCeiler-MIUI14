@@ -28,51 +28,84 @@ import de.robv.android.xposed.XposedHelpers;
 public class AllowAllThemesNotificationBlur extends BaseHook {
     @Override
     public void init() throws NoSuchMethodException {
-        findAndHookMethod("com.android.systemui.shade.MiuiNotificationPanelViewController$MiuiConfigurationListener", "onMiBlurChanged", boolean.class,new MethodHook(){
-            XC_MethodHook.Unhook isDefaultLockScreenThemeHook;
+        // MIUI 14 fallback (restored from d32bbdf10)
+        Class<?> themeChangedCls = findClassIfExists("com.android.systemui.statusbar.phone.ConfigurationControllerImpl$onMiuiThemeChanged$1");
+        if (themeChangedCls != null && XposedHelpers.findConstructorExactIfExists(themeChangedCls, boolean.class, boolean.class) != null) {
+            findAndHookConstructor(themeChangedCls, boolean.class, boolean.class, new MethodHook() {
+                @Override
+                protected void before(MethodHookParam param) {
+                    param.args[0] = true; // isDefaultLockScreenTheme
+                    param.args[1] = true; // sDefaultSysUiTheme
+                }
+            });
+        }
 
-            @Override
-            protected void before(MethodHookParam param) throws Throwable {
-                XposedHelpers.setStaticBooleanField(findClass("com.miui.utils.MiuiThemeUtils"), "sDefaultSysUiTheme", true);
-                isDefaultLockScreenThemeHook = findAndHookMethodUseUnhook("com.miui.systemui.util.CommonUtil", lpparam.classLoader, "isDefaultLockScreenTheme", new MethodHook(){
-                    @Override
-                    protected void before(MethodHookParam param) throws Throwable {
-                        param.setResult(true);
+        Class<?> miuiThemeUtilsCls = findClassIfExists("com.miui.utils.MiuiThemeUtils", "com.miui.systemui.util.MiuiThemeUtils");
+
+        Class<?> miuiConfigListenerCls = findClassIfExists("com.android.systemui.shade.MiuiNotificationPanelViewController$MiuiConfigurationListener");
+        if (miuiConfigListenerCls != null && XposedHelpers.findMethodExactIfExists(miuiConfigListenerCls, "onMiBlurChanged", boolean.class) != null) {
+            findAndHookMethod(miuiConfigListenerCls, "onMiBlurChanged", boolean.class, new MethodHook() {
+                XC_MethodHook.Unhook isDefaultLockScreenThemeHook;
+
+                @Override
+                protected void before(MethodHookParam param) {
+                    if (miuiThemeUtilsCls != null) {
+                        XposedHelpers.setStaticBooleanField(miuiThemeUtilsCls, "sDefaultSysUiTheme", true);
                     }
-                });
-            }
-
-            @Override
-            protected void after(MethodHookParam param) throws Throwable {
-                if (isDefaultLockScreenThemeHook != null) isDefaultLockScreenThemeHook.unhook();
-                isDefaultLockScreenThemeHook = null;
-            }
-        });
-        findAndHookMethod("com.miui.systemui.util.MiBlurCompat","getBackgroundBlurOpened",Context.class, new MethodHook(){
-            @Override
-            protected void before(MethodHookParam param) throws Throwable {
-                param.setResult(true);
-            }
-        });
-        findAndHookMethod("com.android.systemui.statusbar.notification.NotificationUtil", "isBackgroundBlurOpened",Context.class, new MethodHook(){
-            XC_MethodHook.Unhook isDefaultLockScreenThemeHook;
-
-            @Override
-            protected void before(MethodHookParam param) throws Throwable {
-                XposedHelpers.setStaticBooleanField(findClass("com.miui.utils.MiuiThemeUtils"), "sDefaultSysUiTheme", true);
-                isDefaultLockScreenThemeHook = findAndHookMethodUseUnhook("com.miui.systemui.util.CommonUtil", lpparam.classLoader, "isDefaultLockScreenTheme", new MethodHook(){
-                    @Override
-                    protected void before(MethodHookParam param) throws Throwable {
-                        param.setResult(true);
+                    if (findClassIfExists("com.miui.systemui.util.CommonUtil") != null) {
+                        isDefaultLockScreenThemeHook = findAndHookMethodUseUnhook("com.miui.systemui.util.CommonUtil", lpparam.classLoader, "isDefaultLockScreenTheme", new MethodHook() {
+                            @Override
+                            protected void before(MethodHookParam param) {
+                                param.setResult(true);
+                            }
+                        });
                     }
-                });
-            }
+                }
 
-            @Override
-            protected void after(MethodHookParam param) throws Throwable {
-                if (isDefaultLockScreenThemeHook != null) isDefaultLockScreenThemeHook.unhook();
-                isDefaultLockScreenThemeHook = null;
-            }
-        });
+                @Override
+                protected void after(MethodHookParam param) {
+                    if (isDefaultLockScreenThemeHook != null) isDefaultLockScreenThemeHook.unhook();
+                    isDefaultLockScreenThemeHook = null;
+                }
+            });
+        }
+
+        Class<?> miBlurCompatCls = findClassIfExists("com.miui.systemui.util.MiBlurCompat");
+        if (miBlurCompatCls != null && XposedHelpers.findMethodExactIfExists(miBlurCompatCls, "getBackgroundBlurOpened", Context.class) != null) {
+            findAndHookMethod(miBlurCompatCls, "getBackgroundBlurOpened", Context.class, new MethodHook() {
+                @Override
+                protected void before(MethodHookParam param) {
+                    param.setResult(true);
+                }
+            });
+        }
+
+        Class<?> notificationUtilCls = findClassIfExists("com.android.systemui.statusbar.notification.NotificationUtil");
+        if (notificationUtilCls != null && XposedHelpers.findMethodExactIfExists(notificationUtilCls, "isBackgroundBlurOpened", Context.class) != null) {
+            findAndHookMethod(notificationUtilCls, "isBackgroundBlurOpened", Context.class, new MethodHook() {
+                XC_MethodHook.Unhook isDefaultLockScreenThemeHook;
+
+                @Override
+                protected void before(MethodHookParam param) {
+                    if (miuiThemeUtilsCls != null) {
+                        XposedHelpers.setStaticBooleanField(miuiThemeUtilsCls, "sDefaultSysUiTheme", true);
+                    }
+                    if (findClassIfExists("com.miui.systemui.util.CommonUtil") != null) {
+                        isDefaultLockScreenThemeHook = findAndHookMethodUseUnhook("com.miui.systemui.util.CommonUtil", lpparam.classLoader, "isDefaultLockScreenTheme", new MethodHook() {
+                            @Override
+                            protected void before(MethodHookParam param) {
+                                param.setResult(true);
+                            }
+                        });
+                    }
+                }
+
+                @Override
+                protected void after(MethodHookParam param) {
+                    if (isDefaultLockScreenThemeHook != null) isDefaultLockScreenThemeHook.unhook();
+                    isDefaultLockScreenThemeHook = null;
+                }
+            });
+        }
     }
 }

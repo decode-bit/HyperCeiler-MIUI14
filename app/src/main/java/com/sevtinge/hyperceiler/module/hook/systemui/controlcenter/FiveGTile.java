@@ -78,11 +78,14 @@ public class FiveGTile extends TileUtils {
     }
 
     private void initStyle3() {
-        Resources modRes = ResourcesTool.loadModuleRes(EzXHelper.getAppContext());
-        String fiveG = modRes.getString(customRes());
-
         String detailContentClzName = "com.android.systemui.qs.QSDetailContent";
         String itemClzName = detailContentClzName + "$Item";
+        if (findClassIfExists(detailContentClzName) == null) {
+            logW(TAG, lpparam.packageName, "QSDetailContent not found on current SystemUI version, skipping Style 3");
+            return;
+        }
+        Resources modRes = ResourcesTool.loadModuleRes(EzXHelper.getAppContext());
+        String fiveG = modRes.getString(customRes());
         findAndHookMethod(
                 "com.android.systemui.qs.tiles.MiuiCellularTile$CellularDetailAdapter",
                 "createDetailView",

@@ -252,7 +252,7 @@ public class CCGrid extends BaseHook {
 
                         findAndHookMethod("android.content.res.Resources", pluginLoader,
                                 "getDrawable", int.class, imgHook);
-                        findAndHookMethod("android.content.res.Resources.Theme", pluginLoader,
+                        findAndHookMethod("android.content.res.Resources$Theme", pluginLoader,
                                 "getDrawable", int.class, imgHook);
                     }
                 }

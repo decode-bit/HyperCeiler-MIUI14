@@ -28,14 +28,25 @@ import de.robv.android.xposed.XposedHelpers;
 public class SquigglyProgress extends BaseHook {
     @Override
     public void init() throws NoSuchMethodException {
-        findAndHookConstructor("com.android.systemui.media.controls.models.player.MediaViewHolder",
+        Class<?> mediaViewHolderCls = findClassIfExists(
+                "com.android.systemui.media.controls.models.player.MediaViewHolder",
+                "com.android.systemui.media.MediaViewHolder"
+        );
+        Class<?> squigglyCls = findClassIfExists(
+                "com.android.systemui.media.controls.ui.SquigglyProgress",
+                "com.android.systemui.media.SquigglyProgress"
+        );
+        if (mediaViewHolderCls == null || squigglyCls == null) {
+            logW(TAG, lpparam.packageName, "MediaViewHolder or SquigglyProgress not found");
+            return;
+        }
+        findAndHookConstructor(mediaViewHolderCls,
                 android.view.View.class,
                 new MethodHook() {
                     @Override
                     protected void after(MethodHookParam param) {
                         SeekBar seekBar = (SeekBar) XposedHelpers.getObjectField(param.thisObject, "seekBar");
-                        Object squigglyProgress = XposedHelpers.newInstance(
-                                findClassIfExists("com.android.systemui.media.controls.ui.SquigglyProgress"));
+                        Object squigglyProgress = XposedHelpers.newInstance(squigglyCls);
                         seekBar.setProgressDrawable((Drawable) squigglyProgress);
                     }
                 }

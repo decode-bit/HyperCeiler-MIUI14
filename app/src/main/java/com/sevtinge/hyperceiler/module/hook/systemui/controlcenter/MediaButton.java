@@ -47,10 +47,22 @@ public class MediaButton extends BaseHook {
 
         if (isMoreHyperOSVersion(2f)) {
             MediaControlPanel = findClassIfExists("com.android.systemui.media.controls.ui.controller.MediaControlPanel", lpparam.classLoader);
-        } else {
+        }
+        if (MediaControlPanel == null) {
             MediaControlPanel = findClassIfExists("com.android.systemui.media.controls.ui.MediaControlPanel", lpparam.classLoader);
         }
-        Class<?> DrawableUtils = findClassIfExists("com.miui.utils.DrawableUtils", lpparam.classLoader);
+        if (MediaControlPanel == null) {
+            MediaControlPanel = findClassIfExists("com.android.systemui.media.MediaControlPanel", lpparam.classLoader);
+        }
+        Class<?> drawableUtilsTmp = findClassIfExists("com.miui.utils.DrawableUtils", lpparam.classLoader);
+        if (drawableUtilsTmp == null) {
+            drawableUtilsTmp = findClassIfExists("com.miui.systemui.graphics.DrawableUtils", lpparam.classLoader);
+        }
+        final Class<?> DrawableUtils = drawableUtilsTmp;
+        if (MediaControlPanel == null || DrawableUtils == null) {
+            logW(TAG, lpparam.packageName, "MediaControlPanel or DrawableUtils not found");
+            return;
+        }
 
         hookAllMethods(MediaControlPanel, "bindButtonCommon", new MethodHook() {
             @Override

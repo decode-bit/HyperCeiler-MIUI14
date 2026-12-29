@@ -31,22 +31,60 @@ public class QSDetailBackGround extends BaseHook {
 
     @Override
     public void init() {
-        findAndHookMethod("com.android.systemui.shared.plugins.PluginManagerImpl", "getClassLoader", ApplicationInfo.class, new MethodHook() {
-            @Override
-            protected void after(MethodHookParam param) throws Throwable {
-                ApplicationInfo appInfo = (ApplicationInfo) param.args[0];
-                if ("miui.systemui.plugin".equals(appInfo.packageName)) {
-                    if (mPluginLoader == null) {
-                        mPluginLoader = (ClassLoader) param.getResult();
-                    }
+        Class<?> factoryCls = findClassIfExists("com.android.systemui.shared.plugins.PluginInstance$Factory");
+        if (factoryCls != null) {
+            hookAllMethods(factoryCls, "getClassLoader", new MethodHook() {
+                private boolean isHooked = false;
 
-                    hookAllMethods("miui.systemui.widget.SmoothRoundDrawable", mPluginLoader, "inflate", new MethodHook() {
-                        @Override
-                        protected void after(MethodHookParam param) throws Throwable {
-                            Paint mPaint = (Paint) XposedHelpers.getObjectField(param.thisObject, "mPaint");
-                            mPaint.setAlpha(mPrefsMap.getInt("system_control_center_qs_detail_bg", 0));
+                @Override
+                protected void after(MethodHookParam param) {
+                    ApplicationInfo appInfo = (ApplicationInfo) param.args[0];
+                    if (appInfo != null && "miui.systemui.plugin".equals(appInfo.packageName) && !isHooked) {
+                        if (mPluginLoader == null) {
+                            mPluginLoader = (ClassLoader) param.getResult();
                         }
-                    });
+                        if (mPluginLoader != null) {
+                            isHooked = true;
+                            hookSmoothRoundDrawable(mPluginLoader);
+                        }
+                    }
+                }
+            });
+            return;
+        }
+        Class<?> managerCls = findClassIfExists("com.android.systemui.shared.plugins.PluginManagerImpl");
+        if (managerCls != null) {
+            findAndHookMethod(managerCls, "getClassLoader", ApplicationInfo.class, new MethodHook() {
+                @Override
+                protected void after(MethodHookParam param) {
+                    ApplicationInfo appInfo = (ApplicationInfo) param.args[0];
+                    if (appInfo != null && "miui.systemui.plugin".equals(appInfo.packageName)) {
+                        if (mPluginLoader == null) {
+                            mPluginLoader = (ClassLoader) param.getResult();
+                        }
+                        if (mPluginLoader != null) {
+                            hookSmoothRoundDrawable(mPluginLoader);
+                        }
+                    }
+                }
+            });
+        } else {
+            logW(TAG, lpparam.packageName, "Neither PluginInstance$Factory nor PluginManagerImpl found");
+        }
+    }
+
+    private void hookSmoothRoundDrawable(ClassLoader pluginLoader) {
+        Class<?> cls = findClassIfExists("miui.systemui.widget.SmoothRoundDrawable", pluginLoader);
+        if (cls == null) {
+            logW(TAG, lpparam.packageName, "SmoothRoundDrawable not found in plugin");
+            return;
+        }
+        hookAllMethods(cls, "inflate", new MethodHook() {
+            @Override
+            protected void after(MethodHookParam param) {
+                Paint mPaint = (Paint) XposedHelpers.getObjectField(param.thisObject, "mPaint");
+                if (mPaint != null) {
+                    mPaint.setAlpha(mPrefsMap.getInt("system_control_center_qs_detail_bg", 0));
                 }
             }
         });

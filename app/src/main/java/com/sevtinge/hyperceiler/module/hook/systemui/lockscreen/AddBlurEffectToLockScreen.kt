@@ -380,9 +380,15 @@ object AddBlurEffectToLockScreen : BaseHook() {
                 }
             })
 
-        XposedBridge.hookAllMethods(
-            lockScreenMagazineControllerClass,
-            "setViewsAlpha",
+        val viewsAlphaMethod = when {
+            lockScreenMagazineControllerClass.declaredMethods.any { it.name == "setViewsAlpha" } -> "setViewsAlpha"
+            lockScreenMagazineControllerClass.declaredMethods.any { it.name == "setPanelViewAlpha" } -> "setPanelViewAlpha"
+            else -> null
+        }
+        if (viewsAlphaMethod != null) {
+            XposedBridge.hookAllMethods(
+                lockScreenMagazineControllerClass,
+                viewsAlphaMethod,
             object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
                     if (!isDefaultLockScreenTheme()) {
@@ -428,6 +434,7 @@ object AddBlurEffectToLockScreen : BaseHook() {
                     }
                 }
             })
+        }
 
         XposedBridge.hookAllMethods(
             keyguardBottomAreaViewClass,

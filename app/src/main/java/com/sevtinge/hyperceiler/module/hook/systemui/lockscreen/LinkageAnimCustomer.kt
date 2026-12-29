@@ -49,8 +49,13 @@ class LinkageAnimCustomer : BaseHook() {
     }
 
     override fun init() {
+        val clockBaseAnimCls = findClassIfExists("com.android.keyguard.clock.animation.ClockBaseAnimation")
+        if (clockBaseAnimCls == null) {
+            logW(TAG, lpparam.packageName, "ClockBaseAnimation not found on current SystemUI version")
+            return
+        }
         findAndHookMethod(
-            "com.android.keyguard.clock.animation.ClockBaseAnimation",
+            clockBaseAnimCls,
             "doAnimationToAod",
             Boolean::class.java,
             Boolean::class.java,

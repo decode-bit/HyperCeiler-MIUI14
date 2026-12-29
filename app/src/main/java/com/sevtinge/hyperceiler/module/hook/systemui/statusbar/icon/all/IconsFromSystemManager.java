@@ -26,26 +26,42 @@ public class IconsFromSystemManager extends BaseHook {
 
     @Override
     public void init() {
-        Class<?> statusBarIconControllerImpl = findClass("com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl");
+        Class<?> statusBarIconControllerImpl = findClassIfExists(
+                "com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl",
+                "com.android.systemui.statusbar.phone.StatusBarIconControllerImpl"
+        );
+        if (statusBarIconControllerImpl == null) {
+            logW(TAG, lpparam.packageName, "StatusBarIconControllerImpl not found");
+            return;
+        }
 
-        boolean successHooked = findAndHookMethodSilently(statusBarIconControllerImpl,
-            "setIcon",
-            String.class, findClass("com.android.internal.statusbar.StatusBarIcon"),
-            new MethodHook() {
-                @Override
-                protected void before(MethodHookParam param) {
-                    String slotName = (String) param.args[0];
-                    if (checkSlot(slotName)) {
-                        XposedHelpers.setObjectField(param.args[1], "visible", false);
+        Class<?> statusBarIconCls = findClassIfExists("com.android.internal.statusbar.StatusBarIcon");
+        boolean successHooked = false;
+        if (statusBarIconCls != null) {
+            successHooked = findAndHookMethodSilently(statusBarIconControllerImpl,
+                "setIcon",
+                String.class, statusBarIconCls,
+                new MethodHook() {
+                    @Override
+                    protected void before(MethodHookParam param) {
+                        String slotName = (String) param.args[0];
+                        if (checkSlot(slotName)) {
+                            XposedHelpers.setObjectField(param.args[1], "visible", false);
+                        }
                     }
                 }
-            }
-        );
+            );
+        }
 
         if (!successHooked) {
+            Class<?> statusBarIconHolderCls = findClassIfExists("com.android.systemui.statusbar.phone.StatusBarIconHolder");
+            if (statusBarIconHolderCls == null) {
+                logW(TAG, lpparam.packageName, "Neither StatusBarIcon nor StatusBarIconHolder found for setIcon");
+                return;
+            }
             findAndHookMethod(statusBarIconControllerImpl,
                 "setIcon",
-                String.class, findClass("com.android.systemui.statusbar.phone.StatusBarIconHolder"),
+                String.class, statusBarIconHolderCls,
                 new MethodHook() {
                     @Override
                     protected void before(MethodHookParam param) {

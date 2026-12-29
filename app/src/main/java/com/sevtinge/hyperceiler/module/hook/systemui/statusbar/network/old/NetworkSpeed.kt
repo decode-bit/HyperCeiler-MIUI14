@@ -224,11 +224,11 @@ object NetworkSpeed : BaseHook() {
                         val isAllLowSpeed = hideLow && allHideLow && txSpeed < lowLevel && rxSpeed < lowLevel
 
                         // 返回结果
-                        it.result = when (networkStyle) {
-                            1, 2 -> if (isLowSpeed) "" else ax
-                            3 -> if (isAllLowSpeed) "" else "$tx $rx"
-                            4 -> if (isAllLowSpeed) "" else "$tx\n$rx"
-                            else -> if (isLowSpeed) "" else it.result as String
+                        when (networkStyle) {
+                            1, 2 -> it.result = if (isLowSpeed) "" else ax
+                            3 -> it.result = if (isAllLowSpeed) "" else "$tx $rx"
+                            4 -> it.result = if (isAllLowSpeed) "" else "$tx\n$rx"
+                            else -> if (isLowSpeed) it.result = ""
                         }
                     }
                 }

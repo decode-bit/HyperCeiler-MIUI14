@@ -53,7 +53,11 @@ public class NotificationRowMenu extends BaseHook {
         mResHook.setResReplacement("com.android.systemui", "drawable", "miui_notification_menu_ic_bg_active", R.drawable.miui_notification_menu_ic_bg_active);
         mResHook.setResReplacement("com.android.systemui", "drawable", "miui_notification_menu_ic_bg_inactive", R.drawable.miui_notification_menu_ic_bg_inactive);
 
-        Class<?> MiuiNotificationMenuItem = findClass("com.android.systemui.statusbar.notification.row.MiuiNotificationMenuRow.MiuiNotificationMenuItem", lpparam.classLoader);
+        Class<?> MiuiNotificationMenuItem = findClassIfExists("com.android.systemui.statusbar.notification.row.MiuiNotificationMenuRow$MiuiNotificationMenuItem", lpparam.classLoader);
+        if (MiuiNotificationMenuItem == null) {
+            logW(TAG, lpparam.packageName, "MiuiNotificationMenuRow$MiuiNotificationMenuItem not found");
+            return;
+        }
         hookAllMethods("com.android.systemui.statusbar.notification.row.MiuiNotificationMenuRow", "createMenuViews", new MethodHook() {
             @Override
             @SuppressWarnings("unchecked")

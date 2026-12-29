@@ -114,24 +114,26 @@ object ChargingCVP : BaseHook() {
             }
             val handler = Handler((param.thisObject as TextView).context.mainLooper)
             val runnable = object : Runnable {
-                val clazzMiuiDependency =
-                    loadClass("com.miui.systemui.MiuiDependency")
-                val clazzMiuiChargeController =
-                    loadClass("com.miui.charge.MiuiChargeController")
-                val sDependency =
-                    getStaticObjectOrNull(clazzMiuiDependency, "sDependency")!!
-                val mProviders =
-                    getObjectOrNull(sDependency, "mProviders") as ArrayMap<*, *>
-                val mMiuiChargeControllerProvider =
-                    mProviders[clazzMiuiChargeController]!!
-                val instanceMiuiChargeController = if (isMoreHyperOSVersion(2f)) {
-                    mMiuiChargeControllerProvider
-                        .getObjectFieldOrNull("f$0")!!
-                        .callMethod("get")!!
-                } else {
-                    invokeMethodBestMatch(
-                        mMiuiChargeControllerProvider, "createDependency"
-                    )!!
+                private val instanceMiuiChargeController by lazy {
+                    val clazzMiuiDependency =
+                        loadClass("com.miui.systemui.MiuiDependency")
+                    val clazzMiuiChargeController =
+                        loadClass("com.miui.charge.MiuiChargeController")
+                    val sDependency =
+                        getStaticObjectOrNull(clazzMiuiDependency, "sDependency")!!
+                    val mProviders =
+                        getObjectOrNull(sDependency, "mProviders") as ArrayMap<*, *>
+                    val mMiuiChargeControllerProvider =
+                        mProviders[clazzMiuiChargeController]!!
+                    if (isMoreHyperOSVersion(2f)) {
+                        mMiuiChargeControllerProvider
+                            .getObjectFieldOrNull("f$0")!!
+                            .callMethod("get")!!
+                    } else {
+                        invokeMethodBestMatch(
+                            mMiuiChargeControllerProvider, "createDependency"
+                        )!!
+                    }
                 }
 
                 override fun run() {

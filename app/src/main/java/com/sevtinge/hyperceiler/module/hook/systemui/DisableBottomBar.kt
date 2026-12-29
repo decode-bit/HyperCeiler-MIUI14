@@ -18,7 +18,7 @@
 */
 package com.sevtinge.hyperceiler.module.hook.systemui
 
-import com.github.kyuubiran.ezxhelper.ClassUtils.loadClass
+import com.github.kyuubiran.ezxhelper.ClassUtils.loadClassOrNull
 import com.github.kyuubiran.ezxhelper.HookFactory.`-Static`.createHook
 import com.github.kyuubiran.ezxhelper.finders.MethodFinder.`-Static`.methodFinder
 import com.sevtinge.hyperceiler.module.base.*
@@ -27,14 +27,17 @@ import com.sevtinge.hyperceiler.utils.devicesdk.*
 object DisableBottomBar : BaseHook() {
     override fun init() {
         val clazzMiuiBaseWindowDecoration = if (isMoreAndroidVersion(35)) {
-            loadClass("com.android.wm.shell.multitasking.miuimultiwinswitch.miuiwindowdecor.MiuiBottomDecoration", lpparam.classLoader)
+            loadClassOrNull("com.android.wm.shell.multitasking.miuimultiwinswitch.miuiwindowdecor.MiuiBottomDecoration", lpparam.classLoader)
         } else {
-            loadClass("com.android.wm.shell.miuimultiwinswitch.miuiwindowdecor.MiuiBaseWindowDecoration", lpparam.classLoader)
+            loadClassOrNull("com.android.wm.shell.miuimultiwinswitch.miuiwindowdecor.MiuiBaseWindowDecoration", lpparam.classLoader)
+        } ?: run {
+            logW(TAG, lpparam.packageName, "MiuiBottomDecoration / MiuiBaseWindowDecoration not found on current SystemUI version")
+            return
         }
 
-        clazzMiuiBaseWindowDecoration.methodFinder().filterByName("createBottomCaption").first()
-            .createHook {
+        clazzMiuiBaseWindowDecoration.methodFinder().filterByName("createBottomCaption").firstOrNull()
+            ?.createHook {
                 returnConstant(null)
-            }
+            } ?: logW(TAG, lpparam.packageName, "createBottomCaption not found")
     }
 }

@@ -7,6 +7,8 @@ import android.graphics.drawable.Drawable;
 
 import com.sevtinge.hyperceiler.module.base.BaseHook;
 
+import de.robv.android.xposed.XposedHelpers;
+
 public class DisableDeviceManaged extends BaseHook {
     @Override
     public void init() throws NoSuchMethodException {
@@ -34,16 +36,19 @@ public class DisableDeviceManaged extends BaseHook {
                 param.setResult(false);
             }
         });
-        findAndHookConstructor("com.android.systemui.security.data.model.SecurityModel", boolean.class, boolean.class, boolean.class, boolean.class, String.class, String.class, boolean.class, boolean.class, String.class, String.class, boolean.class, boolean.class, boolean.class, Drawable.class, new MethodHook(){
-            @Override
-            protected void before(MethodHookParam param) throws Throwable {
-                param.args[0] = false;
-                param.args[10] = false;
-                param.args[11] = false;
-                setBooleanField(param.thisObject, "isDeviceManaged", false);
-                setBooleanField(param.thisObject, "hasCACertInCurrentUser", false);
-                setBooleanField(param.thisObject, "hasCACertInWorkProfile", false);
-            }
-        });
+        Class<?> securityModelCls = findClassIfExists("com.android.systemui.security.data.model.SecurityModel");
+        if (securityModelCls != null && XposedHelpers.findConstructorExactIfExists(securityModelCls, boolean.class, boolean.class, boolean.class, boolean.class, String.class, String.class, boolean.class, boolean.class, String.class, String.class, boolean.class, boolean.class, boolean.class, Drawable.class) != null) {
+            findAndHookConstructor(securityModelCls, boolean.class, boolean.class, boolean.class, boolean.class, String.class, String.class, boolean.class, boolean.class, String.class, String.class, boolean.class, boolean.class, boolean.class, Drawable.class, new MethodHook(){
+                @Override
+                protected void before(MethodHookParam param) throws Throwable {
+                    param.args[0] = false;
+                    param.args[10] = false;
+                    param.args[11] = false;
+                    setBooleanField(param.thisObject, "isDeviceManaged", false);
+                    setBooleanField(param.thisObject, "hasCACertInCurrentUser", false);
+                    setBooleanField(param.thisObject, "hasCACertInWorkProfile", false);
+                }
+            });
+        }
     }
 }

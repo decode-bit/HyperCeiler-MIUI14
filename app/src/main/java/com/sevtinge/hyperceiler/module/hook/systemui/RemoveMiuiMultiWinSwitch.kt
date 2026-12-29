@@ -18,7 +18,7 @@
 */
 package com.sevtinge.hyperceiler.module.hook.systemui
 
-import com.github.kyuubiran.ezxhelper.ClassUtils.loadClass
+import com.github.kyuubiran.ezxhelper.ClassUtils.loadClassOrNull
 import com.github.kyuubiran.ezxhelper.HookFactory.`-Static`.createHook
 import com.github.kyuubiran.ezxhelper.finders.MethodFinder.`-Static`.methodFinder
 import com.sevtinge.hyperceiler.module.base.*
@@ -27,14 +27,18 @@ import com.sevtinge.hyperceiler.utils.devicesdk.*
 // by ljlvink
 object RemoveMiuiMultiWinSwitch : BaseHook() {
     override fun init() {
-        if (isMoreAndroidVersion(35)) {
-            loadClass("com.android.wm.shell.multitasking.miuimultiwinswitch.miuiwindowdecor.MiuiBaseWindowDecoration", lpparam.classLoader)
+        val cls = if (isMoreAndroidVersion(35)) {
+            loadClassOrNull("com.android.wm.shell.multitasking.miuimultiwinswitch.miuiwindowdecor.MiuiBaseWindowDecoration", lpparam.classLoader)
         } else {
-            loadClass("com.android.wm.shell.miuimultiwinswitch.miuiwindowdecor.MiuiBaseWindowDecoration", lpparam.classLoader)
-        }.methodFinder()
+            loadClassOrNull("com.android.wm.shell.miuimultiwinswitch.miuiwindowdecor.MiuiBaseWindowDecoration", lpparam.classLoader)
+        } ?: run {
+            logW(TAG, lpparam.packageName, "MiuiBaseWindowDecoration not found on current SystemUI version")
+            return
+        }
+        cls.methodFinder()
             .filterByName("shouldHideCaption")
-            .single().createHook {
+            .firstOrNull()?.createHook {
                 returnConstant(true)
-            }
+            } ?: logW(TAG, lpparam.packageName, "MiuiBaseWindowDecoration.shouldHideCaption not found")
     }
 }
