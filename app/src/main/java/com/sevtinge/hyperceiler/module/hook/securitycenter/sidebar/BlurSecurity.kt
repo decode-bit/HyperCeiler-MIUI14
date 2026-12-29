@@ -54,7 +54,7 @@ object BlurSecurity : BaseHook() {
     }
     private val shouldInvertColor = !ColorUtils.isDarkColor(backgroundColor)
 
-    private val appVersionCode = getPackageVersionCode(lpparam)
+    private val appVersionCode by lazy { getPackageVersionCode(lpparam) }
 
     // 反色 同时保持红蓝色变化不大
     private val invertColorRenderEffect = RenderEffect.createColorFilterEffect(
@@ -75,13 +75,13 @@ object BlurSecurity : BaseHook() {
     // keepList 列表内元素及其子元素不会反色
     private val keepColorList = arrayOf("rv_information")
 
-    private val lottieAnimation by lazy<Method> {
+    private val lottieAnimation by lazy<Method?> {
         DexKit.findMember("BlurSecurity1") {
             it.findMethod {
                 matcher {
                     addUsingString("game_turbo_box_mode_change")
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
@@ -161,8 +161,8 @@ object BlurSecurity : BaseHook() {
                 view.addOnAttachStateChangeListener(
                     object : View.OnAttachStateChangeListener {
                         override fun onViewAttachedToWindow(view: View) {
-                            val viewParent = view.parent as ViewGroup
-                            val gameContentLayout = viewParent.parent as ViewGroup
+                            val viewParent = view.parent as? ViewGroup ?: return
+                            val gameContentLayout = viewParent.parent as? ViewGroup ?: return
                             setBlurBg(gameContentLayout)
                             if (shouldInvertColor && isInvertColor) {
                                 invertViewColor(gameContentLayout)
@@ -175,7 +175,7 @@ object BlurSecurity : BaseHook() {
                                  * ↳ getPerformanceTextView
                                  *   ↳ e(boolean)
                                  */
-                                lottieAnimation.createHook {
+                                lottieAnimation?.createHook {
                                     replace {
                                         null
                                     }
@@ -184,8 +184,8 @@ object BlurSecurity : BaseHook() {
                         }
 
                         override fun onViewDetachedFromWindow(v: View) {
-                            val viewParent = view.parent as ViewGroup
-                            val gameContentLayout = viewParent.parent as ViewGroup
+                            val viewParent = view.parent as? ViewGroup ?: return
+                            val gameContentLayout = viewParent.parent as? ViewGroup ?: return
                             clearBlurBg(gameContentLayout)
                         }
                     }
@@ -219,13 +219,18 @@ object BlurSecurity : BaseHook() {
             val srsLevelSeekBarProClass = findClassIfExists(
                 "com.miui.gamebooster.videobox.view.SrsLevelSeekBarPro"
             ) ?: return
-            var srsLevelSeekBarInnerViewClass = findClassIfExists(
-                "com.miui.gamebooster.videobox.view.c"
-            )
+            var srsLevelSeekBarInnerViewClass: Class<*>? = null
+            findClassIfExists("com.miui.gamebooster.videobox.view.SrsLevelSeekBar")?.declaredFields?.forEach { field ->
+                val type = field.type
+                if (View::class.java.isAssignableFrom(type)) {
+                    srsLevelSeekBarInnerViewClass = type
+                }
+            }
             if (srsLevelSeekBarInnerViewClass == null) {
-                srsLevelSeekBarInnerViewClass = findClassIfExists(
-                    "b8.c"
-                ) ?: return
+                srsLevelSeekBarInnerViewClass = findClassIfExists("com.miui.gamebooster.videobox.view.c")
+                    ?: findClassIfExists("b8.c")
+                    ?: findClassIfExists("k8.c")
+                    ?: return
             }
             val videoBoxWhiteList = arrayOf(
                 "miuix.slidingwidget.widget.SlidingButton",
@@ -238,6 +243,7 @@ object BlurSecurity : BaseHook() {
                 "com.miui.gamebooster.videobox.view.DisplayStyleImageView",
                 "com.miui.gamebooster.videobox.view.c",
                 "b8.c",
+                srsLevelSeekBarInnerViewClass!!.name,
                 "com.miui.gamebooster.videobox.view.VBIndicatorView"
             )
 
@@ -281,50 +287,57 @@ object BlurSecurity : BaseHook() {
                             marqueeTextView as TextView
                             marqueeTextView.setTextColor(Color.GRAY)
                         }
-                        val listView = getValueByField(param.thisObject, "c") as ListView
-                        val listViewAdapterClassName = listView.adapter.javaClass.name
+                        val listView = getValueByField(param.thisObject, "c") as? ListView ?: return
+                        val adapter = listView.adapter ?: return
+                        val listViewAdapterClassName = adapter.javaClass.name
                         val listViewAdapterInnerClass =
                             findClassIfExists("$listViewAdapterClassName\$a") ?: return
-                        XposedBridge.hookAllMethods(
-                            listViewAdapterInnerClass,
-                            "a",
-                            object : XC_MethodHook() {
-                                override fun afterHookedMethod(param: MethodHookParam) {
-                                    val isSetupFunction =
-                                        param.args[0].toString().contains("BaseModel")
-                                    if (isSetupFunction) {
-                                        listViewAdapterInnerClass.declaredFields.forEach { field ->
-                                            val currentObject = field.get(param.thisObject)
-                                            if (currentObject is ImageView) {
-                                                if (getId(currentObject) == "img1" || getId(
-                                                        currentObject
-                                                    ) == "img2"
-                                                ) {
-                                                    currentObject.setRenderEffect(
-                                                        RenderEffect.createColorFilterEffect(
-                                                            ColorMatrixColorFilter(
-                                                                floatArrayOf(
-                                                                    1f, 0f, 0f, 0f, 0f,
-                                                                    0f, 1f, 0f, 0f, 0f,
-                                                                    0f, 0f, 1f, 0f, 0f,
-                                                                    0.5f, 0.5f, 0.5f, 0f, 0f
-                                                                )
+                        val adapterBindHook = object : XC_MethodHook() {
+                            override fun afterHookedMethod(param: MethodHookParam) {
+                                if (param.args.isEmpty() || param.args[0] == null) return
+                                val isSetupFunction =
+                                    param.args[0].toString().contains("BaseModel")
+                                if (isSetupFunction) {
+                                    listViewAdapterInnerClass.declaredFields.forEach { field ->
+                                        field.isAccessible = true
+                                        val currentObject = field.get(param.thisObject)
+                                        if (currentObject is ImageView) {
+                                            if (getId(currentObject) == "img1" || getId(
+                                                    currentObject
+                                                ) == "img2"
+                                            ) {
+                                                currentObject.setRenderEffect(
+                                                    RenderEffect.createColorFilterEffect(
+                                                        ColorMatrixColorFilter(
+                                                            floatArrayOf(
+                                                                1f, 0f, 0f, 0f, 0f,
+                                                                0f, 1f, 0f, 0f, 0f,
+                                                                0f, 0f, 1f, 0f, 0f,
+                                                                0.5f, 0.5f, 0.5f, 0f, 0f
                                                             )
                                                         )
                                                     )
-                                                }
-                                            }
-                                            if (currentObject is View) {
-                                                invertViewColor(
-                                                    currentObject,
-                                                    videoBoxWhiteList,
-                                                    videoBoxKeepList
                                                 )
                                             }
                                         }
+                                        if (currentObject is View) {
+                                            invertViewColor(
+                                                currentObject,
+                                                videoBoxWhiteList,
+                                                videoBoxKeepList
+                                            )
+                                        }
                                     }
                                 }
-                            })
+                            }
+                        }
+                        listOf("a", "b", "d").forEach { methodName ->
+                            XposedBridge.hookAllMethods(
+                                listViewAdapterInnerClass,
+                                methodName,
+                                adapterBindHook
+                            )
+                        }
                     }
                 })
 
@@ -341,7 +354,7 @@ object BlurSecurity : BaseHook() {
                         )
 
                         val selectTxtColorField =
-                            srsLevelSeekBarProClass.getDeclaredField("l")
+                            srsLevelSeekBarProClass.getDeclaredField("m")
                         selectTxtColorField.isAccessible = true
                         selectTxtColorField.setInt(
                             param.thisObject,

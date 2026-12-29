@@ -103,7 +103,7 @@ public class ScLockApp extends BaseHook {
                 }
             });
 
-       DexKit.findMember("OnTouchField", new IDexKit() {
+            field = DexKit.findMember("OnTouchField", new IDexKit() {
                 @Override
                 public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
                     return bridge.findField(FindField.create()

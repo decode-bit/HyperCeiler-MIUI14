@@ -33,6 +33,7 @@ import org.luckypray.dexkit.result.MethodDataList;
 
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class PowerConsumptionRanking extends BaseHook {
     @Override
@@ -79,13 +80,20 @@ public class PowerConsumptionRanking extends BaseHook {
                     .returnType(boolean.class)
                 )
         );*/
+        AtomicBoolean methodsHooked = new AtomicBoolean(false);
         for (Class<?> clazz : clazzs) {
             logI(TAG, lpparam.packageName, "Current hooking clazz is " + clazz);
             try {
                 hookAllConstructors(clazz, new MethodHook() {
                     @Override
                     protected void before(MethodHookParam param) throws NoSuchMethodException {
+                        if (!methodsHooked.compareAndSet(false, true)) {
+                            return;
+                        }
                         for (Method method : methods) {
+                            if (method.getDeclaringClass().getName().startsWith("com.miui.permission.")) {
+                                continue;
+                            }
                             logI(TAG, lpparam.packageName, "Current hooking method is " + method);
                             try {
                                 hookMethod(method, new MethodHook() {

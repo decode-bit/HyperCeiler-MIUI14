@@ -51,7 +51,7 @@ object UnlockSuperWirelessCharge : BaseHook() {
             returnConstant(true)
         }
         runCatching {
-            if (superWirelessChargeTip.returnType == Void::class.java) {
+            if (superWirelessChargeTip.returnType == Void.TYPE) {
                 superWirelessChargeTip.createHook {
                     before {
                         it.args[0] = true

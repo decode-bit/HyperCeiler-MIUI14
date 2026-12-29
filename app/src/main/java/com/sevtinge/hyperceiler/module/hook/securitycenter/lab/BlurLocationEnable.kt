@@ -26,6 +26,10 @@ object BlurLocationEnable : BaseHook() {
     private var labUtils: Class<*>? = null
 
     override fun init() {
+        if (findClassIfExists("com.miui.permcenter.settings.PrivacyLabActivity") == null) {
+            logW(TAG, lpparam.packageName, "PrivacyLabActivity not found in current SecurityCenter version")
+            return
+        }
         labUtilClass.forEach {
             labUtils = it
             logI(TAG, this.lpparam.packageName, "labUtils class is $labUtils")

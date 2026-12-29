@@ -25,7 +25,7 @@ import java.lang.reflect.*
 
 object BeautyLightAuto : BaseHook() {
     private val beautyAuto by lazy<List<Method>> {
-        DexKit.findMemberList("superWirelessCharge") {
+        DexKit.findMemberList("BeautyLightAuto") {
             it.findMethod {
                 matcher {
                     usingEqStrings("taoyao")

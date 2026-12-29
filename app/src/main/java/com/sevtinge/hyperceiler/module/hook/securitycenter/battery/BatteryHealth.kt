@@ -55,7 +55,7 @@ object BatteryHealth : BaseHook() {
         }
     }
 
-    private lateinit var gff: Any
+    private var gff: Any? = null
     private var health: Int? = null
 
 
@@ -72,7 +72,7 @@ object BatteryHealth : BaseHook() {
                 object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
                         gff = param.thisObject
-                            .callMethod("findPreference", "reference_battery_health")!!
+                            .callMethod("findPreference", "reference_battery_health")
                     }
                 }
             )
@@ -85,7 +85,7 @@ object BatteryHealth : BaseHook() {
                 object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
                         gff = param.thisObject
-                            .callMethod("findPreference", "reference_battery_health")!!
+                            .callMethod("findPreference", "reference_battery_health")
                     }
                 }
             )
@@ -98,7 +98,8 @@ object BatteryHealth : BaseHook() {
             Message::class.java,
             object : XC_MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
-                    gff.callMethod("setText", "$health %")
+                    val value = health ?: return
+                    gff?.callMethod("setText", "$value %")
                 }
             })
     }

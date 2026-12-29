@@ -178,7 +178,7 @@ public class AppDetails extends BaseHook {
                                                     act.startActivity(launchIntent);
                                                 }
                                             }
-                                            param.setResult(true);
+                                            param1.setResult(true);
                                         }
                                     }
                                 }

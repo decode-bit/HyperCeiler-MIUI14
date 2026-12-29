@@ -22,23 +22,25 @@ import android.content.Context;
 
 import com.sevtinge.hyperceiler.module.base.BaseHook;
 import com.sevtinge.hyperceiler.module.base.dexkit.DexKit;
-import com.sevtinge.hyperceiler.module.base.dexkit.IDexKit;
+import com.sevtinge.hyperceiler.module.base.dexkit.IDexKitList;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.matchers.ClassMatcher;
 import org.luckypray.dexkit.query.matchers.MethodMatcher;
-import org.luckypray.dexkit.result.base.BaseData;
+import org.luckypray.dexkit.result.BaseDataList;
+import org.luckypray.dexkit.result.MethodData;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.List;
 
 public class PrivacyThumbnailBlur extends BaseHook {
     @Override
     public void init() {
-        Method method = DexKit.findMember("ptb", new IDexKit() {
+        List<Method> methods = DexKit.findMemberList("ptbList", new IDexKitList() {
             @Override
-            public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
+            public BaseDataList<MethodData> dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
                 return bridge.findMethod(FindMethod.create()
                         .matcher(MethodMatcher.create()
                                 .declaredClass(ClassMatcher.create()
@@ -46,20 +48,22 @@ public class PrivacyThumbnailBlur extends BaseHook {
                                 )
                                 .paramTypes(Context.class, String.class, boolean.class)
                         )
-                ).singleOrNull();
+                );
             }
         });
 
-        hookMethod(method, new MethodHook() {
-            @Override
-            protected void before(MethodHookParam param) throws Throwable {
-                StackTraceElement[] stackTraceElements = Thread.currentThread().getStackTrace();
-                if (Arrays.stream(stackTraceElements).noneMatch(stackTraceElement ->
-                        stackTraceElement.getClassName().equals("PrivacyThumbnailBlurSettings")
-                )) {
-                    param.setResult(null);
+        for (Method method : methods) {
+            hookMethod(method, new MethodHook() {
+                @Override
+                protected void before(MethodHookParam param) throws Throwable {
+                    StackTraceElement[] stackTraceElements = Thread.currentThread().getStackTrace();
+                    if (Arrays.stream(stackTraceElements).noneMatch(stackTraceElement ->
+                            stackTraceElement.getClassName().equals("PrivacyThumbnailBlurSettings")
+                    )) {
+                        param.setResult(null);
+                    }
                 }
-            }
-        });
+            });
+        }
     }
 }
