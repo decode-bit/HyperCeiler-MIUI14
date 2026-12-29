@@ -57,8 +57,10 @@ Maintained on the `a13_eol` branch of [ReChronoRain/HyperCeiler](https://github.
 
 - Adapted Security `10.5.2-260718` and updated apps listed above
 - Restored MIUI 14.0.23 compatibility for `android`, `com.android.systemui`, `miui.systemui.plugin`, and `TileUtils`
+- Selectively backported post-`a13_eol` upstream commits: DexKit cache/safe-mode/crash stability fixes, existing hook fixes, and DEX-verified features (e.g., hide dismiss-all notification button, auto-dismiss expanded popups, battery saver haptics/FPS lock, conservative Millet freezer, disable AIGC watermark, super-high JPEG quality, 365-day Gallery trashbin — all new toggles default OFF)
 - Fixed **System Framework → Other → Hide LinkTurbo toast** on MIUI 14 (`NotificationManagerService.tryShowToast` fallback + restored `com.xiaomi.NetworkBoost` scope)
 - Added **System UI → Status bar → Network speed indicator → Fix inflated speed with VPN** (ON by default; excludes `lo`, `tun`, and virtual interfaces)
+- Filtered version-hidden and XML-hidden entries (e.g., HyperOS 2+-only Focus Lyrics) from global search and fixed the inverted `isPreferenceVisible` check
 - Fixed `hooktool` JitPack dependency and guarded HyperOS-only hooks against crashes/errors on MIUI 14
 
 ## Usage

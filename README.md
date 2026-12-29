@@ -57,8 +57,10 @@
 
 - 适配手机管家 `10.5.2-260718` 及上表内已更新的应用版本
 - 恢复 MIUI 14.0.23 下 `android`、`com.android.systemui`、`miui.systemui.plugin` 与 `TileUtils` 兼容
+- 选择性回迁上游 `a13_eol` 后续提交：DexKit 缓存/安全模式/防崩溃稳定性修复、既有 Hook 修复，以及经实机 DEX 核验适配的新增功能（如通知全部清除隐藏、自动收起展开悬浮通知、省电触摸反馈/锁帧、Millet 保守墓碑策略、禁用 AIGC 水印、超高 JPEG 画质、相册回收站 365 天等，新开关默认关闭）
 - 修复 **系统框架 → 其他 → 隐藏正在使用流量加速 Toast** 在 MIUI 14 失效的问题（`NotificationManagerService.tryShowToast` 兜底 + 恢复 `com.xiaomi.NetworkBoost` 作用域）
 - 新增 **系统界面 → 状态栏 → 网速指示器 → 修复开启 VPN 后网速虚高**（默认开启，排除 `lo` / `tun` 等虚拟接口）
+- 修复全局搜索会索引隐藏项（如仅 HyperOS 2+ 可见的「焦点歌词」等）及 `isPreferenceVisible` 判断反转的问题
 - 修复 `hooktool` JitPack 构建依赖与部分 HyperOS 专属 Hook 在 MIUI 14 下的报错/崩溃
 
 ## 使用说明
