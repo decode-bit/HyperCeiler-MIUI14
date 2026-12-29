@@ -19,12 +19,18 @@
 package com.sevtinge.hyperceiler.utils.search;
 
 import static com.sevtinge.hyperceiler.utils.devicesdk.MiDeviceAppUtilsKt.isPad;
+import static com.sevtinge.hyperceiler.utils.devicesdk.SystemSDKKt.isAndroidVersion;
+import static com.sevtinge.hyperceiler.utils.devicesdk.SystemSDKKt.isHyperOSVersion;
+import static com.sevtinge.hyperceiler.utils.devicesdk.SystemSDKKt.isMiuiVersion;
+import static com.sevtinge.hyperceiler.utils.devicesdk.SystemSDKKt.isMoreAndroidVersion;
 import static com.sevtinge.hyperceiler.utils.devicesdk.SystemSDKKt.isMoreHyperOSVersion;
+import static com.sevtinge.hyperceiler.utils.devicesdk.SystemSDKKt.isMoreMiuiVersion;
 
 import android.content.Context;
 import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
 import android.graphics.Color;
+import android.os.Build;
 import android.text.TextUtils;
 
 import com.sevtinge.hyperceiler.R;
@@ -171,17 +177,21 @@ public class SearchHelper {
         );
 
         // 这里
-        parsePrefXml(context, BatteryDetailIndicatorSettings.class,
-                R.xml.system_ui_status_bar_hardware_detail_indicator,
-                R.string.system_ui,
-                R.string.system_ui_statusbar_title
-        );
+        if (!isMoreHyperOSVersion(1f) || !isMoreAndroidVersion(34)) {
+            parsePrefXml(context, BatteryDetailIndicatorSettings.class,
+                    R.xml.system_ui_status_bar_hardware_detail_indicator,
+                    R.string.system_ui,
+                    R.string.system_ui_statusbar_title
+            );
+        }
 
-        parsePrefXml(context, StrongToastSettings.class,
-                R.xml.system_ui_status_bar_strong_toast,
-                R.string.system_ui,
-                R.string.system_ui_statusbar_title
-        );
+        if (isMoreHyperOSVersion(1f)) {
+            parsePrefXml(context, StrongToastSettings.class,
+                    R.xml.system_ui_status_bar_strong_toast,
+                    R.string.system_ui,
+                    R.string.system_ui_statusbar_title
+            );
+        }
 
         parsePrefXml(context,
                 NavigationSettings.class,
@@ -380,6 +390,7 @@ private static void parsePrefXml(Context context, String catPrefsFragment, int x
         String location = null, locationHyper = null, locationPad = null;
         int locationId = 0, locationHyperId = 0, locationPadId = 0;
         boolean isPad = isPad();
+        boolean inHiddenCategory = false;
         StringBuilder internalName = null;
         int eventType = xml.getEventType();
 
@@ -394,11 +405,18 @@ private static void parsePrefXml(Context context, String catPrefsFragment, int x
         }
 
         while (eventType != XmlPullParser.END_DOCUMENT) {
-            if (eventType == XmlPullParser.START_TAG && !xml.getName().equals("PreferenceCategory")) {
+            if (eventType == XmlPullParser.END_TAG && "PreferenceCategory".equals(xml.getName())) {
+                inHiddenCategory = false;
+            } else if (eventType == XmlPullParser.START_TAG && "PreferenceCategory".equals(xml.getName())) {
+                inHiddenCategory = "false".equals(xml.getAttributeValue(APP_NS, "isPreferenceVisible"));
+            } else if (eventType == XmlPullParser.START_TAG) {
                 try {
                     ModData modData = new ModData();
                     modData.title = getModTitle(res, xml.getAttributeValue(ANDROID_NS, "title"));
-                    boolean isPreferenceVisible = Boolean.parseBoolean(xml.getAttributeValue(APP_NS, "isPreferenceVisible"));
+                    String key = xml.getAttributeValue(ANDROID_NS, "key");
+                    boolean isHiddenInXml = inHiddenCategory
+                            || "false".equals(xml.getAttributeValue(APP_NS, "isPreferenceVisible"))
+                            || isHiddenOnCurrentSystem(key);
 
                     if (locationHyper == null) {
                         locationHyper = getModTitle(res, xml.getAttributeValue(APP_NS, "myLocationHyper"));
@@ -413,7 +431,7 @@ private static void parsePrefXml(Context context, String catPrefsFragment, int x
                         locationId = getModId(xml.getAttributeValue(APP_NS, "myLocation"));
                     }
 
-                    if (!TextUtils.isEmpty(modData.title) && !isPreferenceVisible) {
+                    if (!TextUtils.isEmpty(modData.title) && !isHiddenInXml) {
                         String internalHyper = internalName == null ? locationHyper : internalName + "/" + locationHyper;
                         String internalPad = internalName == null ? locationPad : internalName + "/" + locationPad;
                         String internalMiui = internalName == null ? location : internalName + "/" + location;
@@ -461,6 +479,141 @@ private static void parsePrefXml(Context context, String catPrefsFragment, int x
         AndroidLogUtils.logE(TAG, "Failed to access XML resource!", t);
     }
 }
+
+    private static boolean isHiddenOnCurrentSystem(String key) {
+        if (TextUtils.isEmpty(key)) return false;
+        switch (key) {
+            // 息屏显示
+            case "prefs_key_aod_unlock_always_on_display":
+                return isMoreHyperOSVersion(1f);
+            case "prefs_key_aod_unlock_always_on_display_hyper":
+                return !isMoreHyperOSVersion(1f);
+            // 传送门
+            case "prefs_key_content_extension_unlock_taplus":
+                return isAndroidVersion(30);
+            // 负一屏
+            case "prefs_key_personal_assistant_value":
+            case "prefs_key_personal_assistant_blurradius":
+            case "prefs_key_personal_assistant_color":
+                return isAndroidVersion(30);
+            case "prefs_key_personal_assistant_set_tv_notif_info_max_width":
+                return !isHyperOSVersion(1f);
+            // 系统设置
+            case "prefs_key_system_settings_develop_speed_mode":
+                return isAndroidVersion(30);
+            case "prefs_key_system_settings_area_screenshot":
+                return !isAndroidVersion(30);
+            case "prefs_key_system_settings_new_nfc_page":
+                return !((isMoreMiuiVersion(14f) || isMoreHyperOSVersion(1f)) && isMoreAndroidVersion(33));
+            case "prefs_key_system_settings_novelty_haptic":
+                return !((isMoreMiuiVersion(14f) || isMoreHyperOSVersion(1f)) && isMoreAndroidVersion(31));
+            // 杂项
+            case "prefs_key_various_mipad":
+                return !isPad();
+            case "prefs_key_add_clipboard_clear":
+                return !isMoreHyperOSVersion(2f);
+            // 天气
+            case "prefs_key_weather_card_display_type":
+                return !isMoreHyperOSVersion(1f);
+            // 系统框架 - 核心破解
+            case "prefs_key_system_framework_core_patch_disable_integrity":
+            case "prefs_key_system_framework_core_patch_shared_user":
+                return !isMoreAndroidVersion(33);
+            case "prefs_key_system_framework_core_patch_allow_update_system_app":
+                return !isMoreAndroidVersion(35);
+            case "prefs_key_system_framework_disable_low_api_check":
+            case "prefs_key_system_framework_disable_persistent":
+                return !isMoreAndroidVersion(34);
+            case "prefs_key_system_framework_core_patch_bypass_isolation_violation":
+                return !isMoreHyperOSVersion(2f);
+            // 系统框架 - 小窗 / 其他 / 音量
+            case "prefs_key_system_framework_freeform_count":
+                return !(isMoreMiuiVersion(13f) || isMoreHyperOSVersion(1f));
+            case "prefs_key_system_framework_hook_entry":
+            case "prefs_key_system_framework_disable_verify_can_ve_disabled":
+                return !isMoreHyperOSVersion(1f);
+            case "prefs_key_system_framework_other_use_original_animation":
+                return isAndroidVersion(33);
+            case "prefs_key_various_disable_access_device_logs":
+                return !isMoreAndroidVersion(33);
+            case "prefs_key_system_framework_volume_separate_control":
+            case "prefs_key_system_framework_volume_separate_slider":
+                return isMoreHyperOSVersion(1f);
+            // 系统桌面
+            case "prefs_key_home_recent_blur_level":
+                return isMoreHyperOSVersion(2f);
+            case "prefs_key_home_folder_unlock_blur_supported":
+                return !isMoreHyperOSVersion(1f);
+            case "prefs_key_home_folder_recommend_apps_switch":
+                return isMoreAndroidVersion(35);
+            case "prefs_key_home_recent_disable_wallpaper_dimming":
+                return isMoreHyperOSVersion(1f);
+            case "prefs_key_home_title_custom_anim_param_9_title":
+                return !isMoreHyperOSVersion(1f);
+            case "prefs_key_home_title_custom_anim_param_1_title":
+                return isMoreHyperOSVersion(1f);
+            case "prefs_key_home_other_icon_mono_chrome":
+            case "prefs_key_home_other_icon_monet_color":
+                return !isMoreAndroidVersion(33);
+            case "prefs_key_home_title_app_blur_hyper":
+                return !isHyperOSVersion(1f);
+            case "prefs_key_home_title_icon_size_enable":
+                return !isHyperOSVersion(2f);
+            case "prefs_key_home_drawer_title_font_size":
+                return !isMoreHyperOSVersion(2f);
+            // 手机管家
+            case "prefs_key_secutity_center_unlock_app_sandbox":
+                return !isMoreAndroidVersion(Build.VERSION_CODES.UPSIDE_DOWN_CAKE);
+            // 系统界面 - 控制中心 / 锁屏
+            case "prefs_key_system_ui_control_center_opt_notification_element_background_color":
+            case "prefs_key_system_ui_shade_header_gradient_blur":
+                return !isMoreAndroidVersion(35);
+            case "prefs_key_system_ui_control_center_redirect_notice":
+                return isMoreAndroidVersion(35);
+            case "prefs_key_system_ui_control_center_rounded_rect_radius":
+                return !isMoreHyperOSVersion(1f);
+            case "prefs_key_system_ui_lock_screen_show_second":
+            case "prefs_key_system_ui_lock_screen_force_system_fonts":
+                return isMoreHyperOSVersion(1f);
+            case "prefs_key_system_ui_lock_screen_show_spacing_value":
+                return !isMoreAndroidVersion(Build.VERSION_CODES.TIRAMISU);
+            case "prefs_key_system_ui_lock_screen_block_editor":
+                return isMoreAndroidVersion(Build.VERSION_CODES.VANILLA_ICE_CREAM);
+            // 系统界面 - 状态栏
+            case "prefs_key_system_ui_status_bar_device":
+                return !(!isMoreHyperOSVersion(1f) || !isMoreAndroidVersion(34));
+            case "prefs_key_system_ui_status_bar_toast":
+                return !isMoreHyperOSVersion(1f);
+            case "prefs_key_system_ui_status_bar_music":
+                return !isMoreHyperOSVersion(2f);
+            case "prefs_key_system_ui_status_bar_no_netspeed_separator":
+                return isMoreHyperOSVersion(1f);
+            case "prefs_key_system_ui_disable_clock_anim":
+                return isMoreHyperOSVersion(2f);
+            // 系统界面 - 其他
+            case "prefs_key_system_ui_statusbar_charge_animation_title":
+                return isMoreHyperOSVersion(1f);
+            case "prefs_key_system_ui_disable_bluetooth_restrict":
+                return !(isMiuiVersion(14f) && !isMoreHyperOSVersion(1f));
+            case "prefs_key_system_ui_disable_miui_multi_win_switch":
+            case "prefs_key_system_ui_remove_miui_multi_win_switch":
+            case "prefs_key_system_ui_disable_bottombar":
+                return !(isMoreHyperOSVersion(1f) && isMoreAndroidVersion(34));
+            case "prefs_key_system_ui_disable_infinitymode_gesture":
+                return !(isMoreHyperOSVersion(1f) && isMoreAndroidVersion(34) && isPad());
+            case "prefs_key_system_showpct_use_blur":
+            case "prefs_key_system_ui_volume_hide_foot_button":
+            case "prefs_key_system_ui_other_default_plugin_theme":
+                return !isMoreHyperOSVersion(1f);
+            case "prefs_key_system_ui_move_log_to_miui":
+            case "prefs_key_system_ui_volume_collpased_column_press":
+                return !isMoreHyperOSVersion(2f);
+            case "prefs_key_system_ui_volume_timer":
+                return isMoreAndroidVersion(35);
+            default:
+                return false;
+        }
+    }
 
     private static int getModId(String title) {
         if (title == null) {
