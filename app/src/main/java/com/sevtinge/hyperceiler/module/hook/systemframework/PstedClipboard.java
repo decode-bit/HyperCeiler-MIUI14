@@ -25,15 +25,25 @@ import com.sevtinge.hyperceiler.module.base.BaseHook;
 public class PstedClipboard extends BaseHook {
     @Override
     public void init() throws NoSuchMethodException {
-        findAndHookMethod("com.android.server.clipboard.ClipboardService",
-                "lambda$showAccessNotificationLocked$4",
-                String.class, int.class, ArraySet.class,
-                new MethodHook() {
+        Class<?> cls = findClassIfExists("com.android.server.clipboard.ClipboardService");
+        if (cls == null) {
+            logW(TAG, lpparam.packageName, "ClipboardService not found");
+            return;
+        }
+        int count = 0;
+        for (java.lang.reflect.Method m : cls.getDeclaredMethods()) {
+            if (m.getName().startsWith("lambda$showAccessNotificationLocked$")) {
+                hookMethod(m, new MethodHook() {
                     @Override
                     protected void before(MethodHookParam param) {
                         param.setResult(null);
                     }
-                }
-        );
+                });
+                count++;
+            }
+        }
+        if (count == 0) {
+            logW(TAG, lpparam.packageName, "lambda$showAccessNotificationLocked$* not found in ClipboardService");
+        }
     }
 }

@@ -17,7 +17,12 @@ public class AllowAutoStart extends BaseHook {
 
     @Override
     public void init() {
-        findAndHookConstructor("miui.app.ActivitySecurityHelper", Context.class, new MethodHook() {
+        Class<?> helperCls = findClassIfExists("miui.app.ActivitySecurityHelper");
+        if (helperCls == null) {
+            logW(TAG, lpparam.packageName, "miui.app.ActivitySecurityHelper not found in current framework version");
+            return;
+        }
+        findAndHookConstructor(helperCls, Context.class, new MethodHook() {
             @Override
             protected void after(MethodHookParam param) throws Throwable {
                 Context context = (Context) param.args[0];
@@ -26,14 +31,14 @@ public class AllowAutoStart extends BaseHook {
             }
         });
 
-        findAndHookMethod("miui.app.ActivitySecurityHelper", "getCheckStartActivityIntent", ApplicationInfo.class, ApplicationInfo.class, Intent.class, boolean.class, int.class, boolean.class, int.class, int.class, new MethodHook() {
+        findAndHookMethod(helperCls, "getCheckStartActivityIntent", ApplicationInfo.class, ApplicationInfo.class, Intent.class, boolean.class, int.class, boolean.class, int.class, int.class, new MethodHook() {
                     @Override
                     protected void before(MethodHookParam param) throws Throwable {
                         calleeInfo = (ApplicationInfo) param.args[1];
                     }
                 });
 
-        findAndHookMethod("miui.app.ActivitySecurityHelper", "restrictForChain", ApplicationInfo.class, new MethodHook() {
+        findAndHookMethod(helperCls, "restrictForChain", ApplicationInfo.class, new MethodHook() {
             @Override
             protected void before(MethodHookParam param) throws Throwable {
                 strings = mPrefsMap.getStringSet("system_framework_auto_start_apps");

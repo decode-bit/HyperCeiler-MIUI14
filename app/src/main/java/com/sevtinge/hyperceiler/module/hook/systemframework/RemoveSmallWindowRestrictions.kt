@@ -95,7 +95,7 @@ object RemoveSmallWindowRestrictions : BaseHook() {
         try {
             loadClass("com.android.server.wm.Task").methodFinder()
                 .filterByName("isResizeable")
-                .single().createHook {
+                .toList().createHooks {
                     returnConstant(true)
                 }
         } catch (e: Throwable) {

@@ -35,15 +35,17 @@ public class ToastBlur implements IXposedHookZygoteInit {
     @Override
     public void initZygote(StartupParam startupParam) throws Throwable {
         ClassLoader classLoader = startupParam.getClass().getClassLoader();
-        findAndHookMethod("android.widget.ToastStubImpl", classLoader, "addBlur",
-                View.class, Context.class, boolean.class,
-                new XC_MethodHook() {
-                    @Override
-                    protected void beforeHookedMethod(MethodHookParam param) {
-                        // logE(TAG, "view: " + param.args[0] + " con: " + param.args[1] + " boo: " + param.args[2]);
+        if (findClassIfExists("android.widget.ToastStubImpl", classLoader) != null) {
+            findAndHookMethod("android.widget.ToastStubImpl", classLoader, "addBlur",
+                    View.class, Context.class, boolean.class,
+                    new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            // logE(TAG, "view: " + param.args[0] + " con: " + param.args[1] + " boo: " + param.args[2]);
+                        }
                     }
-                }
-        );
+            );
+        }
 
         findAndHookMethod("android.widget.ToastPresenter", classLoader, "trySendAccessibilityEvent",
                 View.class, String.class,
@@ -67,17 +69,19 @@ public class ToastBlur implements IXposedHookZygoteInit {
                 }
         );
 
-        findAndHookMethod("android.widget.ToastStubImpl$1", classLoader,
-                "onLayoutChange",
-                View.class, int.class, int.class, int.class,
-                int.class, int.class, int.class, int.class, int.class,
-                new XC_MethodHook() {
-                    @Override
-                    protected void beforeHookedMethod(MethodHookParam param) {
-                        // logE(TAG, "change");
+        if (findClassIfExists("android.widget.ToastStubImpl$1", classLoader) != null) {
+            findAndHookMethod("android.widget.ToastStubImpl$1", classLoader,
+                    "onLayoutChange",
+                    View.class, int.class, int.class, int.class,
+                    int.class, int.class, int.class, int.class, int.class,
+                    new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            // logE(TAG, "change");
+                        }
                     }
-                }
-        );
+            );
+        }
     }
 
     private void logE(String tag, String mag) {

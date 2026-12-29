@@ -29,23 +29,20 @@ import de.robv.android.xposed.XposedHelpers;
 public class UnForegroundPin extends BaseHook {
     @Override
     public void init() {
-        try {
+        Class<?> gestureCtrl = findClassIfExists("com.android.server.wm.MiuiFreeFormGestureController");
+        Class<?> stackCls = findClassIfExists("com.android.server.wm.MiuiFreeFormActivityStack");
+        if (gestureCtrl != null && stackCls != null
+                && XposedHelpers.findMethodExactIfExists(gestureCtrl, "needForegroundPin", stackCls) != null) {
             /*Hyper*/
-            getDeclaredMethod("com.android.server.wm.MiuiFreeFormGestureController",
-                "needForegroundPin",
-                "com.android.server.wm.MiuiFreeFormActivityStack");
-            findAndHookMethod("com.android.server.wm.MiuiFreeFormGestureController",
-                "needForegroundPin",
-                "com.android.server.wm.MiuiFreeFormActivityStack",
-                new MethodHook() {
-                    @Override
-                    protected void before(XC_MethodHook.MethodHookParam param) {
-                        param.setResult(true);
-                    }
+            findAndHookMethod(gestureCtrl, "needForegroundPin", stackCls, new MethodHook() {
+                @Override
+                protected void before(XC_MethodHook.MethodHookParam param) {
+                    param.setResult(true);
                 }
-            );
-        } catch (Throwable throwable) {
-            logE(TAG, "Hyper UnForegroundPin E, if you is Miui don't worry : " + throwable);
+            });
+            return;
+        }
+        {
             /*Miui*/
             findAndHookMethod("com.android.server.wm.MiuiFreeFormGestureController",
                 "moveTaskToBack",

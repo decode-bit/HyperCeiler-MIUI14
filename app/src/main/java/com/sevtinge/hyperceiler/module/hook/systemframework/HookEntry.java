@@ -23,8 +23,13 @@ import com.sevtinge.hyperceiler.module.base.BaseHook;
 public class HookEntry extends BaseHook {
     @Override
     public void init() throws NoSuchMethodException {
+        Class<?> cls = findClassIfExists("com.android.server.MiuiBatteryIntelligence$BatteryNotificationListernerService");
+        if (cls == null) {
+            logW(TAG, lpparam.packageName, "MiuiBatteryIntelligence$BatteryNotificationListernerService not found in current framework version");
+            return;
+        }
         hookAllMethods(
-            "com.android.server.MiuiBatteryIntelligence$BatteryNotificationListernerService",
+            cls,
             "isNavigationStatus",
             MethodHook.returnConstant(true)
         );

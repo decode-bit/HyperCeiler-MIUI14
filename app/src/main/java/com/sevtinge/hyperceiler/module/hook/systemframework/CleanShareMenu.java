@@ -110,7 +110,7 @@ public class CleanShareMenu extends BaseHook {
 
     public static void initRes() {
 
-        hookAllMethods("miui.securityspace.XSpaceResolverActivityHelper.ResolverActivityRunner", null, "run", new MethodHook() {
+        hookAllMethods("miui.securityspace.XSpaceResolverActivityHelper$ResolverActivityRunner", null, "run", new MethodHook() {
             @Override
             protected void after(MethodHookParam param) throws Throwable {
                 Intent mOriginalIntent = (Intent) XposedHelpers.getObjectField(param.thisObject, "mOriginalIntent");

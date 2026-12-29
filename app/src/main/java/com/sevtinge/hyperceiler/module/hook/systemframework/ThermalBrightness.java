@@ -30,85 +30,70 @@ public class ThermalBrightness extends BaseHook {
 
     @Override
     public void init() {
-        try {
-            XposedHelpers.findClass(displayPowerControllerImpl, lpparam.classLoader);
-            findAndHookConstructor(displayPowerControllerImpl,
-                new MethodHook() {
-                    @Override
-                    protected void after(MethodHookParam param) {
-                        setDeclaredField(param, "SUPPORT_TEMEPERATURE_CONTROL", false);
-                        setDeclaredField(param, "mThermalBrightnessControlAvailable", false);
-                        setDeclaredField(param, "mApplyThermalBrightnessRate", false);
+        Class<?> dpcCls = findClassIfExists(displayPowerControllerImpl);
+        if (dpcCls != null) {
+            findAndHookConstructor(dpcCls,
+                    new MethodHook() {
+                        @Override
+                        protected void after(MethodHookParam param) {
+                            setDeclaredField(param, "SUPPORT_TEMEPERATURE_CONTROL", false);
+                            setDeclaredField(param, "mThermalBrightnessControlAvailable", false);
+                            setDeclaredField(param, "mApplyThermalBrightnessRate", false);
+                        }
                     }
-                }
             );
-        } catch (XposedHelpers.ClassNotFoundError e) {
-            logE(TAG, "android", "No found class: " + e);
-        }
-
-        try {
-            XposedHelpers.findClass(automaticBrightnessControllerImpl, lpparam.classLoader);
-            findAndHookConstructor(automaticBrightnessControllerImpl,
-                new MethodHook() {
+            if (XposedHelpers.findMethodExactIfExists(dpcCls, "adjustBrightnessByTemperature", float.class) != null) {
+                findAndHookMethod(dpcCls, "adjustBrightnessByTemperature", float.class, new MethodHook() {
                     @Override
-                    protected void after(MethodHookParam param) {
-                        setDeclaredField(param, "SUPPORT_TEMEPERATURE_CONTROL", false);
+                    protected void before(MethodHookParam param) {
+                        param.setResult(param.args[0]);
                     }
-                }
-            );
-        } catch (XposedHelpers.ClassNotFoundError e) {
-            logE(TAG, "android", "No found class: " + e);
-        }
-
-        try {
-            findClassIfExists(temperatureController).getDeclaredMethod("updateTemperature");
-            findAndHookMethod(temperatureController,
-                "updateTemperature", new MethodHook() {
+                });
+            }
+            if (XposedHelpers.findMethodExactIfExists(dpcCls, "updateThermalBrightness", float.class) != null) {
+                findAndHookMethod(dpcCls, "updateThermalBrightness", float.class, new MethodHook() {
                     @Override
                     protected void before(MethodHookParam param) {
                         param.setResult(null);
                     }
-                }
-            );
-        } catch (NoSuchMethodException e) {
-            logE(TAG, "android", "Don't Have updateTemperature: " + e);
+                });
+            }
+        } else {
+            logW(TAG, "android", "Class not found: " + displayPowerControllerImpl);
         }
 
-        /*hookAllMethods("com.android.server.display.DisplayPowerControllerImpl",
-            "adjustBrightnessByThermal", new MethodHook() {
+        Class<?> abcCls = findClassIfExists(automaticBrightnessControllerImpl);
+        if (abcCls != null) {
+            findAndHookConstructor(abcCls,
+                    new MethodHook() {
+                        @Override
+                        protected void after(MethodHookParam param) {
+                            setDeclaredField(param, "SUPPORT_TEMEPERATURE_CONTROL", false);
+                        }
+                    }
+            );
+        } else {
+            logW(TAG, "android", "Class not found: " + automaticBrightnessControllerImpl);
+        }
+
+        Class<?> tempCls = findClassIfExists(temperatureController);
+        if (tempCls != null && XposedHelpers.findMethodExactIfExists(tempCls, "updateTemperature") != null) {
+            findAndHookMethod(tempCls, "updateTemperature", new MethodHook() {
                 @Override
                 protected void before(MethodHookParam param) {
-                    param.setResult(param.args[0]);
+                    param.setResult(null);
                 }
-            }
-        );*/
-
-        try {
-            findClassIfExists(displayPowerControllerImpl).getDeclaredMethod("updateThermalBrightness", float.class);
-            findAndHookMethod(displayPowerControllerImpl,
-                "updateThermalBrightness", float.class, new MethodHook() {
-                    @Override
-                    protected void before(MethodHookParam param) {
-                        param.setResult(null);
-                    }
-                }
-            );
-        } catch (NoSuchMethodException e) {
-            logE(TAG, "android", "Don't Have updateThermalBrightness: " + e);
+            });
         }
 
-        try {
-            findClassIfExists(thermalBrightnessController).getDeclaredMethod("updateThermalBrightnessIfNeeded");
-            findAndHookMethod(thermalBrightnessController,
-                "updateThermalBrightnessIfNeeded", new MethodHook() {
-                    @Override
-                    protected void before(MethodHookParam param) {
-                        param.setResult(false);
-                    }
+        Class<?> tbcCls = findClassIfExists(thermalBrightnessController);
+        if (tbcCls != null && XposedHelpers.findMethodExactIfExists(tbcCls, "updateThermalBrightnessIfNeeded") != null) {
+            findAndHookMethod(tbcCls, "updateThermalBrightnessIfNeeded", new MethodHook() {
+                @Override
+                protected void before(MethodHookParam param) {
+                    param.setResult(false);
                 }
-            );
-        } catch (NoSuchMethodException e) {
-            logE(TAG, "android", "Don't Have updateThermalBrightnessIfNeeded: " + e);
+            });
         }
     }
 }

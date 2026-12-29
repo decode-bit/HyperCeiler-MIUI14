@@ -27,9 +27,12 @@ import com.sevtinge.hyperceiler.module.base.*
 object UseAOSPScreenShot : BaseHook() {
     override fun init() {
         // by WOMMO
-        invokeStaticMethodBestMatch(
-            loadClass("com.android.internal.util.ScreenshotHelperStub"), "getInstance"
-        )?.let {
+        val stubClass = findClassIfExists("com.android.internal.util.ScreenshotHelperStub")
+        if (stubClass == null) {
+            logW(TAG, lpparam.packageName, "ScreenshotHelperStub not found in current framework version")
+            return
+        }
+        invokeStaticMethodBestMatch(stubClass, "getInstance")?.let {
             it::class.java.methodFinder().filterByName("getServiceComponent").filterNonAbstract()
                 .toList().createHooks {
                     returnConstant("com.android.systemui/com.android.systemui.screenshot.TakeScreenshotService")

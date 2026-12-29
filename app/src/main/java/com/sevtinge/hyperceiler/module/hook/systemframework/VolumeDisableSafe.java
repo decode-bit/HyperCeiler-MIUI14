@@ -83,16 +83,24 @@ public class VolumeDisableSafe extends BaseHook {
             });
 
         } else {
-            findAndHookMethod("com.android.server.audio.AudioService", "safeMediaVolumeIndex", new MethodHook() {
-                @Override
-                protected void before(MethodHookParam param) throws Throwable {
-                    if (mode == 1) {
-                        param.setResult(2147483646);
-                        return;
+            Class<?> audioService = findClassIfExists("com.android.server.audio.AudioService");
+            if (audioService != null) {
+                MethodHook safeVolHook = new MethodHook() {
+                    @Override
+                    protected void before(MethodHookParam param) {
+                        if (mode == 1) {
+                            param.setResult(2147483646);
+                            return;
+                        }
+                        if (isHeadsetOn) param.setResult(2147483646);
                     }
-                    if (isHeadsetOn) param.setResult(2147483646);
+                };
+                if (de.robv.android.xposed.XposedHelpers.findMethodExactIfExists(audioService, "safeMediaVolumeIndex", int.class) != null) {
+                    findAndHookMethod(audioService, "safeMediaVolumeIndex", int.class, safeVolHook);
+                } else if (de.robv.android.xposed.XposedHelpers.findMethodExactIfExists(audioService, "safeMediaVolumeIndex") != null) {
+                    findAndHookMethod(audioService, "safeMediaVolumeIndex", safeVolHook);
                 }
-            });
+            }
         }
     }
 

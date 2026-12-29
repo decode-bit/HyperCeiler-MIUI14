@@ -23,7 +23,12 @@ import com.sevtinge.hyperceiler.module.base.BaseHook;
 public class LinkTurboToast extends BaseHook {
     @Override
     public void init() {
-        findAndHookMethod("com.xiaomi.NetworkBoost.slaservice.SLAToast",
+        Class<?> cls = findClassIfExists("com.xiaomi.NetworkBoost.slaservice.SLAToast");
+        if (cls == null) {
+            logW(TAG, lpparam.packageName, "SLAToast not found in android classpath (lives in separate NetworkBoost.apk on MIUI 14)");
+            return;
+        }
+        findAndHookMethod(cls,
             "setLinkTurboStatus", boolean.class, new MethodHook() {
                 @Override
                 protected void before(MethodHookParam param) {

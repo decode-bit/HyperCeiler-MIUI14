@@ -165,32 +165,23 @@ public class FlagSecure extends BaseHook {
                 var captureArgsClazz = XposedHelpers.findClass(Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ?
                         "android.window.ScreenCapture$CaptureArgs" :
                         "android.view.SurfaceControl$CaptureArgs", lpparam.classLoader);
-                var displayCaptureArgsClazz = XposedHelpers.findClass("android.window.ScreenCapture$DisplayCaptureArgs", lpparam.classLoader);
-                var layerCaptureArgsClazz = XposedHelpers.findClass("android.window.ScreenCapture$LayerCaptureArgs", lpparam.classLoader);
                 captureSecureLayersField = captureArgsClazz.getDeclaredField("mCaptureSecureLayers");
                 captureSecureLayersField.setAccessible(true);
-                XposedHelpers.findAndHookMethod(screenCaptureClazz, "nativeCaptureDisplay",
-                        displayCaptureArgsClazz, long.class,
-                        new MethodHook() {
-                            @Override
-                            protected void before(MethodHookParam param) throws Throwable {
-                                try {
-                                    captureSecureLayersField.set(param.args[0], true);
-                                } catch (IllegalAccessException t) {
-                                    logE(TAG, "android", "ScreenCaptureHooker failed", t);
-                                }
-                            }
-                        });
-                XposedHelpers.findAndHookMethod(screenCaptureClazz, "nativeCaptureLayers", layerCaptureArgsClazz, long.class, boolean.class, new MethodHook() {
+                MethodHook captureArgsHook = new MethodHook() {
                     @Override
-                    protected void before(MethodHookParam param) throws Throwable {
-                        try {
-                            captureSecureLayersField.set(param.args[0], true);
-                        } catch (IllegalAccessException t) {
-                            logE(TAG, "android", "ScreenCaptureHooker failed", t);
+                    protected void before(MethodHookParam param) {
+                        if (param.args != null && param.args.length > 0 && param.args[0] != null
+                                && captureArgsClazz.isInstance(param.args[0])) {
+                            try {
+                                captureSecureLayersField.set(param.args[0], true);
+                            } catch (IllegalAccessException t) {
+                                logE(TAG, "android", "ScreenCaptureHooker failed", t);
+                            }
                         }
                     }
-                });
+                };
+                XposedBridge.hookAllMethods(screenCaptureClazz, "nativeCaptureDisplay", captureArgsHook);
+                XposedBridge.hookAllMethods(screenCaptureClazz, "nativeCaptureLayers", captureArgsHook);
             } catch (Throwable t) {
                 logE(TAG, this.lpparam.packageName, "hook ScreenCapture failed", t);
             }
@@ -242,16 +233,13 @@ public class FlagSecure extends BaseHook {
             // VirtualDisplay with MediaProjection (S~V)
             try {
                 var displayControlClazz = XposedHelpers.findClass("com.android.server.display.VirtualDisplayAdapter", lpparam.classLoader);
-                var iVirtualDisplayCallback = XposedHelpers.findClass("android.hardware.display.IVirtualDisplayCallback", lpparam.classLoader);
-                var iMediaProjection = XposedHelpers.findClass("android.media.projection.IMediaProjection", lpparam.classLoader);
-                var surface = XposedHelpers.findClass("android.view.Surface", lpparam.classLoader);
-                var virtualDisplayConfig = XposedHelpers.findClass("android.hardware.display.VirtualDisplayConfig", lpparam.classLoader);
-
-                XposedHelpers.findAndHookMethod(displayControlClazz, "createVirtualDisplayLocked",
-                        iVirtualDisplayCallback, iMediaProjection, int.class, String.class, String.class, surface, int.class, virtualDisplayConfig,
+                XposedBridge.hookAllMethods(displayControlClazz, "createVirtualDisplayLocked",
                         new MethodHook() {
                     @Override
-                    protected void before(MethodHookParam param) throws Throwable {
+                    protected void before(MethodHookParam param) {
+                        if (param.args == null || param.args.length < 7 || !(param.args[2] instanceof Integer)) {
+                            return;
+                        }
                         var caller = (int) param.args[2];
                         if (caller != 1000 && param.args[1] == null) {
                             // not os and not media projection
@@ -278,28 +266,21 @@ public class FlagSecure extends BaseHook {
                 var captureArgsClazz = XposedHelpers.findClass("android.view.SurfaceControl$CaptureArgs", lpparam.classLoader);
                 captureSecureLayersField = captureArgsClazz.getDeclaredField("mCaptureSecureLayers");
                 captureSecureLayersField.setAccessible(true);
-
-                XposedHelpers.findAndHookMethod(screenCaptureClazz, "nativeCaptureDisplay",
-                        new MethodHook() {
-                            @Override
-                            protected void before(MethodHookParam param) throws Throwable {
-                                try {
-                                    captureSecureLayersField.set(param.args[0], true);
-                                } catch (IllegalAccessException t) {
-                                    logE(TAG, "other", "ScreenCaptureHooker failed", t);
-                                }
-                            }
-                        });
-                XposedHelpers.findAndHookMethod(screenCaptureClazz, "nativeCaptureLayers", new MethodHook() {
+                MethodHook captureArgsHook = new MethodHook() {
                     @Override
-                    protected void before(MethodHookParam param) throws Throwable {
-                        try {
-                            captureSecureLayersField.set(param.args[0], true);
-                        } catch (IllegalAccessException t) {
-                            logE(TAG, "other", "ScreenCaptureHooker failed", t);
+                    protected void before(MethodHookParam param) {
+                        if (param.args != null && param.args.length > 0 && param.args[0] != null
+                                && captureArgsClazz.isInstance(param.args[0])) {
+                            try {
+                                captureSecureLayersField.set(param.args[0], true);
+                            } catch (IllegalAccessException t) {
+                                logE(TAG, "other", "ScreenCaptureHooker failed", t);
+                            }
                         }
                     }
-                });
+                };
+                XposedBridge.hookAllMethods(screenCaptureClazz, "nativeCaptureDisplay", captureArgsHook);
+                XposedBridge.hookAllMethods(screenCaptureClazz, "nativeCaptureLayers", captureArgsHook);
             } catch (Throwable t) {
                 logE(TAG, this.lpparam.packageName, "hook ScreenCapture failed", t);
             }

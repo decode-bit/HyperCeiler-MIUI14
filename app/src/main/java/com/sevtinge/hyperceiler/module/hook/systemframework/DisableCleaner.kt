@@ -92,12 +92,14 @@ object DisableCleaner : BaseHook() {
                 }
             }
         )
-        hookAllMethods("com.miui.cameraopt.booster.CameraBooster", "notifyActivityChanged",
-            object : MethodHook() {
-                override fun before(param: MethodHookParam) {
-                    param.result = null
+        findClassIfExists("com.miui.cameraopt.booster.CameraBooster")?.let { cls ->
+            hookAllMethods(cls, "notifyActivityChanged",
+                object : MethodHook() {
+                    override fun before(param: MethodHookParam) {
+                        param.result = null
+                    }
                 }
-            }
-        )
+            )
+        }
     }
 }
