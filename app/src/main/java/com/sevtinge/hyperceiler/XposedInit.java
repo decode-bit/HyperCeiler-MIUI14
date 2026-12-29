@@ -107,6 +107,7 @@ public class XposedInit implements IXposedHookZygoteInit, IXposedHookLoadPackage
 
     @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) throws Throwable {
+        if (lpparam.packageName == null || isOtherRestrictions(lpparam.packageName)) return;
         if (isInSafeMode(lpparam.packageName)) return;
 
         // load EzXHelper and set log tag
