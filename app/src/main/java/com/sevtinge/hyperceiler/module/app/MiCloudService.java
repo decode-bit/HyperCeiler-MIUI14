@@ -21,6 +21,7 @@ package com.sevtinge.hyperceiler.module.app;
 import com.hchen.database.HookBase;
 import com.sevtinge.hyperceiler.module.base.BaseModule;
 import com.sevtinge.hyperceiler.module.hook.cloudservice.CloudList;
+import com.sevtinge.hyperceiler.module.hook.cloudservice.RestoreGallerySync;
 
 @HookBase(targetPackage = "com.miui.cloudservice")
 public class MiCloudService extends BaseModule {
@@ -28,5 +29,6 @@ public class MiCloudService extends BaseModule {
     @Override
     public void handleLoadPackage() {
         initHook(new CloudList(), mPrefsMap.getBoolean("micloud_service_list"));
+        initHook(new RestoreGallerySync(), mPrefsMap.getStringAsInt("gallery_backup_server", 0) == 1);
     }
 }

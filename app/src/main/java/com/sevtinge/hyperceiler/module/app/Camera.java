@@ -63,6 +63,7 @@ import com.sevtinge.hyperceiler.module.hook.camera.UnlockPixel;
 import com.sevtinge.hyperceiler.module.hook.camera.UnlockPortrait;
 import com.sevtinge.hyperceiler.module.hook.camera.UnlockRaw;
 import com.sevtinge.hyperceiler.module.hook.camera.UnlockSlow;
+import com.sevtinge.hyperceiler.module.hook.camera.UnlockSuperHighQuality;
 import com.sevtinge.hyperceiler.module.hook.camera.UnlockTrackEyes;
 import com.sevtinge.hyperceiler.module.hook.camera.UnlockTrackFeature;
 import com.sevtinge.hyperceiler.module.hook.camera.UnlockTrackFocus;
@@ -136,5 +137,6 @@ public class Camera extends BaseModule {
 
         initHook(new MaxScreenBrightness(), mPrefsMap.getBoolean("camera_max_brightness"));
         initHook(new CustomCameraColor(), mPrefsMap.getBoolean("camera_custom_theme_color"));
+        initHook(UnlockSuperHighQuality.INSTANCE, mPrefsMap.getBoolean("camera_super_high_quality"));
     }
 }

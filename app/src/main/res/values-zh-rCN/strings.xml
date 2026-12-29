@@ -2083,4 +2083,7 @@
     <string name="security_center_sidebar_bgm_enable">自定义侧边栏听歌识曲目标应用</string>
     <string name="security_center_sidebar_bgm_target_activity">目标 Activity 组件名</string>
     <string name="security_center_sidebar_bgm_target_activity_desc">格式：包名/.Activity 类名（留空则保持默认）</string>
+
+    <string name="mediaeditor_disable_add_aigc_watermark">禁用添加 AIGC 水印</string>
+    <string name="camera_super_high_quality">解锁超高 JPEG 画质</string>
 </resources>

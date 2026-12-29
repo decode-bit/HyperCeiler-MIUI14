@@ -77,6 +77,11 @@
             android:key="prefs_key_camera_black_leica"
             android:defaultValue="false" />
 
+        <SwitchPreference
+            android:title="@string/camera_super_high_quality"
+            android:key="prefs_key_camera_super_high_quality"
+            android:defaultValue="false" />
+
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/record">

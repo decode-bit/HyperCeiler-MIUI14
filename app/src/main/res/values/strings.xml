@@ -2047,4 +2047,7 @@
     <string name="security_center_sidebar_bgm_enable">Redirect sidebar music recognition</string>
     <string name="security_center_sidebar_bgm_target_activity">Target Activity component</string>
     <string name="security_center_sidebar_bgm_target_activity_desc">Format: pkg/.ActivityName (leave empty to keep default)</string>
+
+    <string name="mediaeditor_disable_add_aigc_watermark">Disable AIGC watermark</string>
+    <string name="camera_super_high_quality">Unlock super high JPEG quality</string>
 </resources>

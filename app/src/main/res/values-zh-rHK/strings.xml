@@ -1782,4 +1782,7 @@
     <string name="security_center_sidebar_bgm_enable">自訂側邊欄聽歌識曲目標應用程式</string>
     <string name="security_center_sidebar_bgm_target_activity">目標 Activity 元件名稱</string>
     <string name="security_center_sidebar_bgm_target_activity_desc">格式：套件名/.Activity 類別名（留空則維持預設）</string>
+
+    <string name="mediaeditor_disable_add_aigc_watermark">停用新增 AIGC 水印</string>
+    <string name="camera_super_high_quality">解鎖超高 JPEG 畫質</string>
 </resources>

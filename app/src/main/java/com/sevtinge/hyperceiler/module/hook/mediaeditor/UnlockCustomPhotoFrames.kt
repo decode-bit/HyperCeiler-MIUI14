@@ -84,13 +84,10 @@ object UnlockCustomPhotoFrames : BaseHook() {
         }
     }
 
-    private val springA by lazy<Field> {
+    private val springA by lazy<Field?> {
         DexKit.findMember("SA") { bridge ->
             bridge.findField {
                 matcher {
-                    // 改动日志:
-                    // 这里是新春定制画框的解锁，仅在部分版本中存在
-                    // 这里的 declaredClass 不清楚米米还会不会混淆，混淆了非常麻烦，比如从 1.3 - 1.4 版本的混淆
                     if (isHookType) {
                         declaredClass("com.miui.mediaeditor.config.galleryframe.GalleryFrameAccessUtils")
                     } else {
@@ -99,7 +96,7 @@ object UnlockCustomPhotoFrames : BaseHook() {
                     modifiers = Modifier.STATIC
                     type = "boolean"
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
@@ -119,7 +116,7 @@ object UnlockCustomPhotoFrames : BaseHook() {
         }
 
         if (isOpenSpring && springA != null) {
-            springA.setBoolean(null, true)
+            springA?.setBoolean(null, true)
         }
 
         if (isRedmi) {

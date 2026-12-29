@@ -41,14 +41,14 @@ object UnlockLeicaFilter : BaseHook() {
             }
         }
     }
-    private val leicaNew by lazy<Method> {
+    private val leicaNew by lazy<Method?> {
         DexKit.findMember("UnlockLeicaFilterNew") { dexkit ->
             dexkit.findMethod {
                 matcher {
-                    declaredClass = "com.miui.mediaeditor.photo.filter.repository.FilterRepository"
+                    usingStrings("portrait_support_devices")
                     returnType = "java.io.Serializable"
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
@@ -61,8 +61,9 @@ object UnlockLeicaFilter : BaseHook() {
                 }
             }
         } else {
-            logD(TAG, lpparam.packageName, "New Leica name is $leicaNew") // debug 用
-            leicaNew.createHook {
+            val m = leicaNew ?: return
+            logD(TAG, lpparam.packageName, "New Leica name is $m") // debug 用
+            m.createHook {
                 before {
                     XposedHelpers.setStaticObjectField(
                         AndroidBuildCls,
