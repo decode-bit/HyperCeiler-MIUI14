@@ -20,21 +20,46 @@ package com.sevtinge.hyperceiler.module.hook.systemframework;
 
 import com.sevtinge.hyperceiler.module.base.BaseHook;
 
+import de.robv.android.xposed.XposedHelpers;
+
 public class LinkTurboToast extends BaseHook {
     @Override
     public void init() {
         Class<?> cls = findClassIfExists("com.xiaomi.NetworkBoost.slaservice.SLAToast");
-        if (cls == null) {
-            logW(TAG, lpparam.packageName, "SLAToast not found in android classpath (lives in separate NetworkBoost.apk on MIUI 14)");
+        if (cls != null) {
+            findAndHookMethod(cls,
+                "setLinkTurboStatus", boolean.class, new MethodHook() {
+                    @Override
+                    protected void before(MethodHookParam param) {
+                        param.args[0] = false;
+                    }
+                }
+            );
             return;
         }
-        findAndHookMethod(cls,
-            "setLinkTurboStatus", boolean.class, new MethodHook() {
+
+        if ("android".equals(lpparam.packageName)) {
+            Class<?> nmsCls = findClassIfExists("com.android.server.notification.NotificationManagerService");
+            if (nmsCls == null) {
+                logW(TAG, lpparam.packageName, "Neither SLAToast nor NotificationManagerService found");
+                return;
+            }
+            hookAllMethods(nmsCls, "tryShowToast", new MethodHook() {
                 @Override
                 protected void before(MethodHookParam param) {
-                    param.args[0] = false;
+                    if (param.args == null || param.args.length == 0 || param.args[0] == null) {
+                        return;
+                    }
+                    Object pkg = XposedHelpers.getObjectField(param.args[0], "pkg");
+                    if ("com.xiaomi.NetworkBoost".equals(pkg)) {
+                        param.setResult(false);
+                    }
                 }
-            }
-        );
+            });
+            logI(TAG, lpparam.packageName, "SLAToast not in android classpath; hooked NotificationManagerService.tryShowToast for com.xiaomi.NetworkBoost");
+            return;
+        }
+
+        logW(TAG, lpparam.packageName, "SLAToast not found in " + lpparam.packageName);
     }
 }

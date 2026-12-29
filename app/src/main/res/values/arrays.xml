@@ -75,6 +75,7 @@
         <!--<item>com.xiaomi.mirror</item>--> <!--MIUI+-->
         <item>com.xiaomi.misettings</item> <!--小米设置-->
         <item>com.xiaomi.mtb</item> <!--鲁班 (MTB)-->
+        <item>com.xiaomi.NetworkBoost</item> <!--NetworkBoost-->
         <item>com.xiaomi.scanner</item> <!--小爱视觉-->
         <item>com.xiaomi.trustservice</item> <!--MiTrustService-->
         <item>com.xiaomi.vipaccount</item> <!--小米社区-->
