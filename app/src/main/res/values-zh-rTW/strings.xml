@@ -821,6 +821,8 @@
     <string name="system_ui_statusbar_network_speed_hide_slow">慢速水平</string>
     <string name="system_ui_statusbar_network_speed_hide_slow_desc">網速值低於該水準時被認為慢，部分指示器圖示會有所不同</string>
     <string name="system_ui_statusbar_network_speed_sec_unit">網速隱藏 *b/s 單位</string>
+    <string name="system_ui_statusbar_network_speed_fix_vpn">修復開啟 VPN 後網速虛高</string>
+    <string name="system_ui_statusbar_network_speed_fix_vpn_desc">僅統計實體網卡流量，排除 VPN 虛擬網卡與本地迴環介面，解決開啟 VPN 後狀態列網速虛高（約 2–3 倍）的問題</string>
     <string name="system_ui_statusbar_network_speed_icon">指示器圖示</string>
     <string name="system_ui_statusbar_clock_mode">自訂時鐘模式</string>
     <string name="system_ui_statusbar_clock_editor">時鐘格式</string>

@@ -50,8 +50,12 @@ public class PrefsMap<K, V> extends HashMap<K, V> {
     }
 
     public boolean getBoolean(String key) {
+        return getBoolean(key, false);
+    }
+
+    public boolean getBoolean(String key, boolean defValue) {
         key = "prefs_key_" + key;
-        return get(key) != null && (Boolean) get(key);
+        return get(key) == null ? defValue : (Boolean) get(key);
     }
 
 }

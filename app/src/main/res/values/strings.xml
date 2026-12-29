@@ -890,6 +890,8 @@
     <string name="system_ui_statusbar_network_speed_hide_slow">Slow network speed level</string>
     <string name="system_ui_statusbar_network_speed_hide_slow_desc">Network speed values below this level are considered slow and a different indicator icon will be displayed (only some icons)</string>
     <string name="system_ui_statusbar_network_speed_sec_unit">Hide byte per second suffix (*b/s)</string>
+    <string name="system_ui_statusbar_network_speed_fix_vpn">Fix inflated speed with VPN</string>
+    <string name="system_ui_statusbar_network_speed_fix_vpn_desc">Count only physical network interfaces and exclude VPN/loopback interfaces to prevent 2x–3x speed inflation</string>
     <string name="system_ui_statusbar_network_speed_icon">Indicator icon</string>
     <string name="system_ui_statusbar_clock_mode">Custom clock mode</string>
     <string name="system_ui_statusbar_clock_editor">Clock format</string>

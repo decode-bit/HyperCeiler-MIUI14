@@ -27,6 +27,7 @@ import com.github.kyuubiran.ezxhelper.finders.MethodFinder.`-Static`.methodFinde
 import com.sevtinge.hyperceiler.*
 import com.sevtinge.hyperceiler.module.base.*
 import com.sevtinge.hyperceiler.module.base.tool.OtherTool.*
+import com.sevtinge.hyperceiler.module.hook.systemui.statusbar.network.FixVpnNetworkSpeed
 import com.sevtinge.hyperceiler.utils.devicesdk.*
 import de.robv.android.xposed.*
 import java.net.*
@@ -73,25 +74,12 @@ object NewNetworkSpeed : BaseHook() {
     }
 
     private fun getTrafficBytes(): Pair<Long, Long> {
-        var tx = -1L
-        var rx = -1L
-        try {
-            val list = NetworkInterface.getNetworkInterfaces()
-            while (list.hasMoreElements()) {
-                val iFace = list.nextElement()
-                if (iFace.isUp && !iFace.isVirtual && !iFace.isLoopback && !iFace.isPointToPoint && "" != iFace.name) {
-                    tx +=
-                        XposedHelpers.callStaticMethod(TrafficStats::class.java, "getTxBytes", iFace.name) as Long
-                    rx +=
-                        XposedHelpers.callStaticMethod(TrafficStats::class.java, "getRxBytes", iFace.name) as Long
-                }
-            }
-        } catch (t: Throwable) {
-            logE(TAG, this.lpparam.packageName, t)
-            tx = TrafficStats.getTotalTxBytes()
-            rx = TrafficStats.getTotalRxBytes()
+        return if (mPrefsMap.getBoolean("system_ui_statusbar_network_speed_fix_vpn", true)) {
+            val p = FixVpnNetworkSpeed.getPhysicalTrafficBytes()
+            Pair(p.first, p.second)
+        } else {
+            Pair(TrafficStats.getTotalTxBytes(), TrafficStats.getTotalRxBytes())
         }
-        return Pair(tx, rx)
     }
 
     //  网速计算与隐藏相关

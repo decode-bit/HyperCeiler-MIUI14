@@ -132,6 +132,7 @@ import com.sevtinge.hyperceiler.module.hook.systemui.statusbar.model.MobileNetwo
 import com.sevtinge.hyperceiler.module.hook.systemui.statusbar.model.MobilePublicHook;
 import com.sevtinge.hyperceiler.module.hook.systemui.statusbar.model.MobileTypeSingleHook;
 import com.sevtinge.hyperceiler.module.hook.systemui.statusbar.model.MobileTypeTextCustom;
+import com.sevtinge.hyperceiler.module.hook.systemui.statusbar.network.FixVpnNetworkSpeed;
 import com.sevtinge.hyperceiler.module.hook.systemui.statusbar.network.NetworkSpeedSec;
 import com.sevtinge.hyperceiler.module.hook.systemui.statusbar.network.NetworkSpeedSpacing;
 import com.sevtinge.hyperceiler.module.hook.systemui.statusbar.network.news.NewNetworkSpeed;
@@ -209,6 +210,7 @@ public class SystemUiU extends BaseModule {
         // initHook(new BatteryIndicator(), mPrefsMap.getBoolean("system_ui_status_bar_battery_indicator_enable"));
 
         // 网速指示器
+        initHook(FixVpnNetworkSpeed.INSTANCE, mPrefsMap.getBoolean("system_ui_statusbar_network_speed_fix_vpn", true));
         if (mPrefsMap.getBoolean("system_ui_statusbar_network_speed_all_status_enable")) {
             if (!isNewNetworkStyle()) {
                 initHook(NetworkSpeed.INSTANCE, true);
