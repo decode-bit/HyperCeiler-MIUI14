@@ -213,6 +213,33 @@
             android:key="prefs_key_system_framework_bypass_unknown_sources_restrictions"
             android:title="@string/system_framework_bypass_unknown_sources_restrictions" />
 
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="prefs_key_system_framework_bypass_force_mi_appstore"
+            android:summary="@string/system_framework_bypass_force_mi_appstore_desc"
+            android:title="@string/system_framework_bypass_force_mi_appstore" />
+
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="prefs_key_system_framework_market_use_detailmini"
+            android:title="@string/system_framework_market_use_detailmini" />
+
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="prefs_key_system_framework_bypass_force_downloadui"
+            android:summary="@string/system_framework_bypass_force_downloadui_desc"
+            android:title="@string/system_framework_bypass_force_downloadui" />
+
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="prefs_key_system_framework_disable_thermal"
+            android:title="@string/system_framework_disable_thermal" />
+
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="prefs_key_system_framework_enhance_recents_visibility"
+            android:title="@string/system_framework_enhance_recents_visibility" />
+
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/system_framework_shortcut_title">

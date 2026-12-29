@@ -61,6 +61,12 @@
 
         <SwitchPreference
             android:defaultValue="false"
+            android:key="prefs_key_system_framework_core_patch_exact_signature_check"
+            android:summary="@string/system_framework_core_patch_exact_signature_check_desc"
+            android:title="@string/system_framework_core_patch_exact_signature_check" />
+
+        <SwitchPreference
+            android:defaultValue="false"
             android:key="prefs_key_system_framework_core_patch_enhanced_mode"
             android:summary="@string/system_framework_core_patch_enhanced_mode_desc"
             android:title="@string/system_framework_core_patch_enhanced_mode" />

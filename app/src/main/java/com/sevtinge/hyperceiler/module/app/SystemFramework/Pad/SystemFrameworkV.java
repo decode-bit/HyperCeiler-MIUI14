@@ -24,6 +24,10 @@ import com.sevtinge.hyperceiler.module.hook.GlobalActions;
 import com.sevtinge.hyperceiler.module.hook.systemframework.AllowAutoStart;
 import com.sevtinge.hyperceiler.module.hook.systemframework.AllowDisableProtectedPackage;
 import com.sevtinge.hyperceiler.module.hook.systemframework.AllowUntrustedTouch;
+import com.sevtinge.hyperceiler.module.hook.systemframework.EnhanceRecentsVisibility;
+import com.sevtinge.hyperceiler.module.hook.systemframework.DisableThermal;
+import com.sevtinge.hyperceiler.module.hook.systemframework.BypassForceDownloadui;
+import com.sevtinge.hyperceiler.module.hook.systemframework.BypassForceMiAppStore;
 import com.sevtinge.hyperceiler.module.hook.systemframework.AllowUntrustedTouchForU;
 import com.sevtinge.hyperceiler.module.hook.systemframework.AntiQues;
 import com.sevtinge.hyperceiler.module.hook.systemframework.AppLinkVerify;
@@ -134,6 +138,10 @@ public class SystemFrameworkV extends BaseModule {
         initHook(new HookEntry(), mPrefsMap.getBoolean("system_framework_hook_entry"));
         initHook(new PstedClipboard(), mPrefsMap.getBoolean("system_framework_posted_clipboard"));
         initHook(new AllowDisableProtectedPackage(), mPrefsMap.getBoolean("system_framework_allow_disable_protected_package"));
+        initHook(EnhanceRecentsVisibility.INSTANCE, mPrefsMap.getBoolean("system_framework_enhance_recents_visibility"));
+        initHook(DisableThermal.INSTANCE, mPrefsMap.getBoolean("system_framework_disable_thermal"));
+        initHook(new BypassForceDownloadui(), mPrefsMap.getBoolean("system_framework_bypass_force_downloadui"));
+        initHook(new BypassForceMiAppStore(), mPrefsMap.getBoolean("system_framework_bypass_force_mi_appstore") || mPrefsMap.getBoolean("system_framework_market_use_detailmini"));
         // 允许应用后台读取剪切板
         initHook(new ClipboardWhitelist(), mPrefsMap.getBoolean("system_framework_clipboard_whitelist"));
 

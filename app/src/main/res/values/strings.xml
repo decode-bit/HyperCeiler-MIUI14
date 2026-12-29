@@ -2023,4 +2023,28 @@
     <string name="notification_title_message_emergency_crash">%s multiple crashes</string>
     <string name="notification_content_message" >Click to view details</string>
     <string name="notification_view" >View</string>
+
+    <string name="system_ui_control_center_hide_dismiss_button">Hide notification clear-all button</string>
+    <string name="system_ui_control_center_auto_dismiss_expanded_popups">Auto-dismiss expanded heads-up notifications</string>
+    <string name="system_framework_core_patch_exact_signature_check">Disable exact signature match check</string>
+    <string name="system_framework_core_patch_exact_signature_check_desc">Allow APK splits with different signatures to be installed together</string>
+    <string name="system_framework_bypass_force_mi_appstore">Disable forced opening with GetApps</string>
+    <string name="system_framework_bypass_force_mi_appstore_desc">Show chooser for market:// links instead of forcing GetApps</string>
+    <string name="system_framework_market_use_detailmini">Use mini store detail page for market:// links</string>
+    <string name="system_framework_bypass_force_downloadui">Disable forced opening with Downloads UI</string>
+    <string name="system_framework_bypass_force_downloadui_desc">Show chooser for VIEW_DOWNLOADS intents</string>
+    <string name="system_framework_disable_thermal">Disable thermal event listeners</string>
+    <string name="system_framework_enhance_recents_visibility">Enhance recents task visibility</string>
+    <string name="powerkeeper_conservative_millet">Make Millet freezer more conservative</string>
+    <string name="powerkeeper_conservative_millet_desc">Treat Millet config as global mode</string>
+    <string name="powerkeeper_unlock_cloud_control">Unlock PowerKeeper cloud control secret code</string>
+    <string name="powerkeeper_unlock_cloud_control_desc">Temporarily bypass stable-build check when receiving cloud updates</string>
+    <string name="gallery_longer_trashbin_time">Extend trash bin retention to 365 days</string>
+    <string name="security_center_battery_saver_enable_haptic_feedback">Allow haptic feedback in battery saver</string>
+    <string name="security_center_battery_saver_lock_fps">Keep current refresh rate in battery saver</string>
+    <string name="security_center_remove_game_toast">Remove Game Turbo toast notifications</string>
+    <string name="security_center_sidebar_bgm_title">Sidebar Music Recognition</string>
+    <string name="security_center_sidebar_bgm_enable">Redirect sidebar music recognition</string>
+    <string name="security_center_sidebar_bgm_target_activity">Target Activity component</string>
+    <string name="security_center_sidebar_bgm_target_activity_desc">Format: pkg/.ActivityName (leave empty to keep default)</string>
 </resources>

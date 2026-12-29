@@ -2059,4 +2059,28 @@
 
     <string name="disable_suggest">禁用推荐</string>
     <string name="enable_suggest">启用推荐</string>
+
+    <string name="system_ui_control_center_hide_dismiss_button">隐藏通知栏「全部清除」按钮</string>
+    <string name="system_ui_control_center_auto_dismiss_expanded_popups">自动收起已展开的悬浮通知</string>
+    <string name="system_framework_core_patch_exact_signature_check">禁用精确签名匹配检查</string>
+    <string name="system_framework_core_patch_exact_signature_check_desc">允许不同签名的拆分 APK 一同安装</string>
+    <string name="system_framework_bypass_force_mi_appstore">禁用强制使用小米应用商店打开</string>
+    <string name="system_framework_bypass_force_mi_appstore_desc">打开 market:// 链接时弹出选择框而非强制跳小米应用商店</string>
+    <string name="system_framework_market_use_detailmini">market:// 链接使用迷你详情页</string>
+    <string name="system_framework_bypass_force_downloadui">禁用强制使用下载管理打开</string>
+    <string name="system_framework_bypass_force_downloadui_desc">查看下载内容时弹出应用选择框</string>
+    <string name="system_framework_disable_thermal">禁用温控事件监听</string>
+    <string name="system_framework_enhance_recents_visibility">增强最近任务可见性</string>
+    <string name="powerkeeper_conservative_millet">使 Millet 墓碑机制更保守</string>
+    <string name="powerkeeper_conservative_millet_desc">以全局模式（isGlobal）运行 Millet 配置</string>
+    <string name="powerkeeper_unlock_cloud_control">解锁云控暗码</string>
+    <string name="powerkeeper_unlock_cloud_control_desc">接收云控更新广播时临时绕过稳定版检查</string>
+    <string name="gallery_longer_trashbin_time">相册回收站保留延长至 365 天</string>
+    <string name="security_center_battery_saver_enable_haptic_feedback">省电模式允许开启触摸反馈</string>
+    <string name="security_center_battery_saver_lock_fps">省电模式锁定当前刷新率</string>
+    <string name="security_center_remove_game_toast">去除游戏工具箱 Toast 提示</string>
+    <string name="security_center_sidebar_bgm_title">侧边栏听歌识曲</string>
+    <string name="security_center_sidebar_bgm_enable">自定义侧边栏听歌识曲目标应用</string>
+    <string name="security_center_sidebar_bgm_target_activity">目标 Activity 组件名</string>
+    <string name="security_center_sidebar_bgm_target_activity_desc">格式：包名/.Activity 类名（留空则保持默认）</string>
 </resources>

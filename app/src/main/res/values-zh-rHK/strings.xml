@@ -1758,4 +1758,28 @@
     <string name="log_level_none">禁用日誌輸出</string>
     <string name="disable_suggest">禁用推薦</string>
     <string name="enable_suggest">啟用推薦</string>
+
+    <string name="system_ui_control_center_hide_dismiss_button">隱藏通知欄「全部清除」按鈕</string>
+    <string name="system_ui_control_center_auto_dismiss_expanded_popups">自動收起已展開的浮動通知</string>
+    <string name="system_framework_core_patch_exact_signature_check">停用精確簽名比對檢查</string>
+    <string name="system_framework_core_patch_exact_signature_check_desc">允許不同簽名的分割 APK 一同安裝</string>
+    <string name="system_framework_bypass_force_mi_appstore">停用強制使用小米應用商店開啟</string>
+    <string name="system_framework_bypass_force_mi_appstore_desc">開啟 market:// 連結時顯示選擇器而非強制開啟小米商店</string>
+    <string name="system_framework_market_use_detailmini">market:// 連結使用迷你詳情頁</string>
+    <string name="system_framework_bypass_force_downloadui">停用強制使用下載管理開啟</string>
+    <string name="system_framework_bypass_force_downloadui_desc">檢視下載內容時顯示應用程式選擇器</string>
+    <string name="system_framework_disable_thermal">停用溫控事件監聽</string>
+    <string name="system_framework_enhance_recents_visibility">增強最近任務可見性</string>
+    <string name="powerkeeper_conservative_millet">使 Millet 墓碑機制更保守</string>
+    <string name="powerkeeper_conservative_millet_desc">以國際模式（isGlobal）執行 Millet 設定</string>
+    <string name="powerkeeper_unlock_cloud_control">解鎖雲控暗碼</string>
+    <string name="powerkeeper_unlock_cloud_control_desc">接收雲控更新廣播時暫時繞過穩定版檢查</string>
+    <string name="gallery_longer_trashbin_time">相簿垃圾桶保留延長至 365 天</string>
+    <string name="security_center_battery_saver_enable_haptic_feedback">省電模式允許開啟觸覺回饋</string>
+    <string name="security_center_battery_saver_lock_fps">省電模式鎖定目前更新率</string>
+    <string name="security_center_remove_game_toast">移除遊戲工具箱 Toast 提示</string>
+    <string name="security_center_sidebar_bgm_title">側邊欄聽歌識曲</string>
+    <string name="security_center_sidebar_bgm_enable">自訂側邊欄聽歌識曲目標應用程式</string>
+    <string name="security_center_sidebar_bgm_target_activity">目標 Activity 元件名稱</string>
+    <string name="security_center_sidebar_bgm_target_activity_desc">格式：套件名/.Activity 類別名（留空則維持預設）</string>
 </resources>

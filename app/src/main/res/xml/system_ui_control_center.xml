@@ -85,6 +85,16 @@
 
         <SwitchPreference
             android:defaultValue="false"
+            android:key="prefs_key_system_ui_control_center_hide_dismiss_button"
+            android:title="@string/system_ui_control_center_hide_dismiss_button" />
+
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="prefs_key_system_ui_control_center_auto_dismiss_expanded_popups"
+            android:title="@string/system_ui_control_center_auto_dismiss_expanded_popups" />
+
+        <SwitchPreference
+            android:defaultValue="false"
             android:key="prefs_key_system_ui_control_center_notifrowmenu"
             android:summary="@string/system_ui_control_center_notifrowmenu_desc"
             android:title="@string/system_ui_control_center_notifrowmenu" />

@@ -45,6 +45,10 @@ import com.sevtinge.hyperceiler.module.hook.securitycenter.app.AppRestrict;
 import com.sevtinge.hyperceiler.module.hook.securitycenter.app.OpenByDefaultSetting;
 import com.sevtinge.hyperceiler.module.hook.securitycenter.app.UnlockAppSandbox;
 import com.sevtinge.hyperceiler.module.hook.securitycenter.battery.BatteryHealth;
+import com.sevtinge.hyperceiler.module.hook.securitycenter.sidebar.RedirectBgmRecognition;
+import com.sevtinge.hyperceiler.module.hook.securitycenter.sidebar.game.RemoveGameToast;
+import com.sevtinge.hyperceiler.module.hook.securitycenter.battery.BatterySaverLockFps;
+import com.sevtinge.hyperceiler.module.hook.securitycenter.battery.BatterySaverEnableHapticFeedback;
 import com.sevtinge.hyperceiler.module.hook.securitycenter.battery.PowerConsumptionRanking;
 import com.sevtinge.hyperceiler.module.hook.securitycenter.battery.ScreenUsedTime;
 import com.sevtinge.hyperceiler.module.hook.securitycenter.battery.ShowBatteryTemperatureNew;
@@ -99,6 +103,10 @@ public class SecurityCenterV extends BaseModule {
         initHook(new UnlockSmartCharge(), mPrefsMap.getBoolean("security_center_unlock_smart_charge"));
         initHook(BatteryHealth.INSTANCE, mPrefsMap.getBoolean("security_center_show_battery_health"));
         initHook(new UnlockLowTempExtEndurance(), mPrefsMap.getBoolean("security_center_battery_unlock_low_temp_ext_endurance"));
+        initHook(new RedirectBgmRecognition(), mPrefsMap.getBoolean("security_center_sidebar_bgm_enable"));
+        initHook(RemoveGameToast.INSTANCE, mPrefsMap.getBoolean("security_center_remove_game_toast"));
+        initHook(BatterySaverLockFps.INSTANCE, mPrefsMap.getBoolean("security_center_battery_saver_lock_fps"));
+        initHook(BatterySaverEnableHapticFeedback.INSTANCE, mPrefsMap.getBoolean("security_center_battery_saver_enable_haptic_feedback"));
 
         // 隐私保护
         initHook(new AppLockPinScramble(), mPrefsMap.getBoolean("security_center_applock_pin_scramble"));

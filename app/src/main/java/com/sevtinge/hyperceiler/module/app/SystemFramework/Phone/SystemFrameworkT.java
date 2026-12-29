@@ -27,6 +27,8 @@ import com.sevtinge.hyperceiler.module.hook.systemframework.AllowUntrustedTouch;
 import com.sevtinge.hyperceiler.module.hook.systemframework.AntiQues;
 import com.sevtinge.hyperceiler.module.hook.systemframework.AppLinkVerify;
 import com.sevtinge.hyperceiler.module.hook.systemframework.BackgroundBlur;
+import com.sevtinge.hyperceiler.module.hook.systemframework.BypassForceDownloadui;
+import com.sevtinge.hyperceiler.module.hook.systemframework.BypassForceMiAppStore;
 import com.sevtinge.hyperceiler.module.hook.systemframework.BypassUnknownSourcesRestrictions;
 import com.sevtinge.hyperceiler.module.hook.systemframework.CleanOpenMenu;
 import com.sevtinge.hyperceiler.module.hook.systemframework.CleanProcessTextMenu;
@@ -39,7 +41,9 @@ import com.sevtinge.hyperceiler.module.hook.systemframework.DisableGestureMonito
 import com.sevtinge.hyperceiler.module.hook.systemframework.DisableMiuiLite;
 import com.sevtinge.hyperceiler.module.hook.systemframework.DisableMiuiWatermark;
 import com.sevtinge.hyperceiler.module.hook.systemframework.DisablePinVerifyPer72h;
+import com.sevtinge.hyperceiler.module.hook.systemframework.DisableThermal;
 import com.sevtinge.hyperceiler.module.hook.systemframework.DisableVerifyCanBeDisabled;
+import com.sevtinge.hyperceiler.module.hook.systemframework.EnhanceRecentsVisibility;
 import com.sevtinge.hyperceiler.module.hook.systemframework.FlagSecure;
 import com.sevtinge.hyperceiler.module.hook.systemframework.FreeformBubble;
 import com.sevtinge.hyperceiler.module.hook.systemframework.HookEntry;
@@ -165,6 +169,10 @@ public class SystemFrameworkT extends BaseModule {
         initHook(new UseAndroidPackageInstaller(), mPrefsMap.getBoolean("system_framework_use_android_package_installer"));
         initHook(new QuickScreenshot(), mPrefsMap.getBoolean("system_framework_quick_screenshot"));
         initHook(new LinkTurboToast(), mPrefsMap.getBoolean("system_framework_disable_link_turbo_toast"));
+        initHook(new BypassForceMiAppStore(), mPrefsMap.getBoolean("system_framework_bypass_force_mi_appstore") || mPrefsMap.getBoolean("system_framework_market_use_detailmini"));
+        initHook(new BypassForceDownloadui(), mPrefsMap.getBoolean("system_framework_bypass_force_downloadui"));
+        initHook(DisableThermal.INSTANCE, mPrefsMap.getBoolean("system_framework_disable_thermal"));
+        initHook(EnhanceRecentsVisibility.INSTANCE, mPrefsMap.getBoolean("system_framework_enhance_recents_visibility"));
 
     }
 

@@ -20,12 +20,14 @@ package com.sevtinge.hyperceiler.module.app;
 
 import com.hchen.database.HookBase;
 import com.sevtinge.hyperceiler.module.base.BaseModule;
+import com.sevtinge.hyperceiler.module.hook.powerkeeper.ConservativeMillet;
 import com.sevtinge.hyperceiler.module.hook.powerkeeper.CustomRefreshRate;
 import com.sevtinge.hyperceiler.module.hook.powerkeeper.DisableGetDisplayCtrlCode;
 import com.sevtinge.hyperceiler.module.hook.powerkeeper.DontKillApps;
 import com.sevtinge.hyperceiler.module.hook.powerkeeper.GmsDozeFix;
 import com.sevtinge.hyperceiler.module.hook.powerkeeper.LockMaxFps;
 import com.sevtinge.hyperceiler.module.hook.powerkeeper.PreventBatteryWitelist;
+import com.sevtinge.hyperceiler.module.hook.powerkeeper.UnlockCloudControl;
 
 @HookBase(targetPackage = "com.miui.powerkeeper")
 public class PowerKeeper extends BaseModule {
@@ -38,5 +40,7 @@ public class PowerKeeper extends BaseModule {
         initHook(LockMaxFps.INSTANCE, mPrefsMap.getBoolean("powerkeeper_lock_max_fps"));
         initHook(DontKillApps.INSTANCE, mPrefsMap.getBoolean("powerkeeper_do_not_kill_apps"));
         initHook(new PreventBatteryWitelist(), mPrefsMap.getBoolean("powerkeeper_prevent_recovery_of_battery_optimization_whitelist"));
+        initHook(new ConservativeMillet(), mPrefsMap.getBoolean("powerkeeper_conservative_millet"));
+        initHook(UnlockCloudControl.INSTANCE, mPrefsMap.getBoolean("powerkeeper_unlock_cloud_control"));
     }
 }
