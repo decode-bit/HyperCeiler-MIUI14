@@ -18,17 +18,19 @@
  */
 package com.sevtinge.hyperceiler.ui.fragment.base;
 
+import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
+import android.os.Looper;
 import android.text.TextUtils;
-import android.widget.Toast;
+import android.view.View;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceManager;
 
-import com.sevtinge.hyperceiler.R;
 import com.sevtinge.hyperceiler.utils.SettingsHelper;
 import com.sevtinge.hyperceiler.utils.prefs.PrefsUtils;
 
@@ -54,12 +56,15 @@ public class BasePreferenceFragment extends PreferenceFragment {
     }
 
     public void setTitle(int titleResId) {
-        setTitle(getResources().getString(titleResId));
+        if (isFragmentContextAvailable()) {
+            setTitle(getResources().getString(titleResId));
+        }
     }
 
     public void setTitle(String title) {
-        if (!TextUtils.isEmpty(title)) {
-            getActivity().setTitle(title);
+        Activity activity = getActivity();
+        if (!TextUtils.isEmpty(title) && activity != null) {
+            activity.setTitle(title);
         }
     }
 
@@ -76,6 +81,59 @@ public class BasePreferenceFragment extends PreferenceFragment {
     }
 
     public void finish() {
-        getActivity().finish();
+        Activity activity = getActivity();
+        if (activity != null) {
+            activity.finish();
+        }
+    }
+
+    protected final boolean isFragmentActivityAlive() {
+        Activity activity = getActivity();
+        return activity != null && !activity.isFinishing() && !activity.isDestroyed();
+    }
+
+    protected final boolean isFragmentContextAvailable() {
+        return isAdded() && getContext() != null && isFragmentActivityAlive();
+    }
+
+    protected final boolean isFragmentUiAvailable() {
+        return isFragmentContextAvailable() && getView() != null;
+    }
+
+    @Nullable
+    protected final Context getSafeContext() {
+        return isFragmentContextAvailable() ? getContext() : null;
+    }
+
+    protected final void runOnUiThreadIfAlive(@NonNull Runnable action) {
+        if (!isFragmentContextAvailable()) {
+            return;
+        }
+        Activity activity = getActivity();
+        if (activity == null) {
+            return;
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            if (isFragmentContextAvailable()) {
+                action.run();
+            }
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            if (isFragmentContextAvailable()) {
+                action.run();
+            }
+        });
+    }
+
+    protected final void postIfViewAlive(@Nullable View view, @NonNull Runnable action) {
+        if (view == null) {
+            return;
+        }
+        view.post(() -> {
+            if (isFragmentUiAvailable()) {
+                action.run();
+            }
+        });
     }
 }

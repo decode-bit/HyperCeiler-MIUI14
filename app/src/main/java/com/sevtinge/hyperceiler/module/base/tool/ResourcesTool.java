@@ -42,9 +42,10 @@ import com.sevtinge.hyperceiler.utils.log.XposedLogUtils;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Method;
-import java.util.ArrayList;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedHelpers;
@@ -60,9 +61,10 @@ public class ResourcesTool {
     private static boolean isInit = false;
     private static String mModulePath;
     private static Handler mHandler = null;
-    private static final ArrayList<Resources> resourcesArrayList = new ArrayList<>();
-    private static final ConcurrentHashMap<Integer, Boolean> resMap = new ConcurrentHashMap<>();
-    private static final ArrayList<XC_MethodHook.Unhook> unhooks = new ArrayList<>();
+    private static volatile ResourcesLoader resourcesLoader;
+    private static final CopyOnWriteArrayList<Resources> resourcesArrayList = new CopyOnWriteArrayList<>();
+    private static final Set<Integer> resMap = ConcurrentHashMap.newKeySet();
+    private static final CopyOnWriteArrayList<XC_MethodHook.Unhook> unhooks = new CopyOnWriteArrayList<>();
 
     protected enum ReplacementType {
         ID,
@@ -97,9 +99,10 @@ public class ResourcesTool {
             logW(TAG, "Context can't is null!");
             return null;
         }
-        loadResAboveApi30(resources, doOnMainLooper);
-        if (!resourcesArrayList.contains(resources))
+        boolean loaded = loadResAboveApi30(resources, doOnMainLooper);
+        if (loaded && !resourcesArrayList.contains(resources)) {
             resourcesArrayList.add(resources);
+        }
         return resources;
     }
 
@@ -108,14 +111,13 @@ public class ResourcesTool {
     }
 
     public static Resources loadModuleRes(Context context, boolean doOnMainLooper) {
+        if (context == null) return null;
         return loadModuleRes(context.getResources(), doOnMainLooper);
     }
 
     public static Resources loadModuleRes(Context context) {
         return loadModuleRes(context, false);
     }
-
-    private static ResourcesLoader resourcesLoader;
 
     /**
      * 来自 QA 的方法
@@ -272,13 +274,15 @@ public class ResourcesTool {
         protected void before(MethodHookParam param) {
             if (resourcesArrayList.isEmpty()) {
                 Resources resources = loadModuleRes(ContextUtils.getContextNoError(ContextUtils.FLAG_CURRENT_APP));
-                resourcesArrayList.add(resources); // 重新加载 res
+                if (resources != null && !resourcesArrayList.contains(resources)) {
+                    resourcesArrayList.add(resources); // 重新加载 res
+                }
             }
-            if (Boolean.TRUE.equals(resMap.get((int) param.args[0]))) {
+            if (resMap.contains((int) param.args[0])) {
                 return;
             }
             for (Resources resources : resourcesArrayList) {
-                if (resources == null) return;
+                if (resources == null) continue;
                 String method = param.method.getName();
                 Object value;
                 try {
@@ -288,7 +292,17 @@ public class ResourcesTool {
                 }
                 if (value != null) {
                     if ("getDimensionPixelOffset".equals(method) || "getDimensionPixelSize".equals(method)) {
-                        if (value instanceof Float) value = ((Float) value).intValue();
+                        if (value instanceof Float f) value = f.intValue();
+                        else if (!(value instanceof Integer)) continue;
+                    } else if ("getDimension".equals(method) || "getFloat".equals(method)) {
+                        if (value instanceof Integer i) value = i.floatValue();
+                        else if (!(value instanceof Float)) continue;
+                    } else if ("getBoolean".equals(method) && !(value instanceof Boolean)) {
+                        continue;
+                    } else if ("getInteger".equals(method) && !(value instanceof Integer)) {
+                        continue;
+                    } else if ("getColor".equals(method) && !(value instanceof Integer)) {
+                        continue;
                     }
                     param.setResult(value);
                     break;
@@ -374,14 +388,17 @@ public class ResourcesTool {
                         throw n;
                     }
                     if (method == null) return null;
-                    resMap.put(modResId, true);
-                    if ("getDrawable".equals(method))
-                        value = XposedHelpers.callMethod(resources, method, modResId, args[1]);
-                    else if ("getDrawableForDensity".equals(method) || "getFraction".equals(method))
-                        value = XposedHelpers.callMethod(resources, method, modResId, args[1], args[2]);
-                    else
-                        value = XposedHelpers.callMethod(resources, method, modResId);
-                    resMap.remove(modResId);
+                    resMap.add(modResId);
+                    try {
+                        if ("getDrawable".equals(method))
+                            value = XposedHelpers.callMethod(resources, method, modResId, args[1]);
+                        else if ("getDrawableForDensity".equals(method) || "getFraction".equals(method))
+                            value = XposedHelpers.callMethod(resources, method, modResId, args[1], args[2]);
+                        else
+                            value = XposedHelpers.callMethod(resources, method, modResId);
+                    } finally {
+                        resMap.remove(modResId);
+                    }
                     return value;
                 }
             }

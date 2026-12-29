@@ -23,6 +23,7 @@ import android.content.Context
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.os.Message
 import android.text.TextUtils
@@ -31,22 +32,29 @@ import android.widget.TextView
 @SuppressLint("ViewConstructor")
 class WeatherView(context: Context?, private val showCity: Boolean) : TextView(context) {
 
-    private val mContext: Context
+    /** Shared background worker used to execute weather ContentResolver queries off the main thread. */
+    companion object {
+        private val workerThread by lazy {
+            HandlerThread("WeatherViewWorker").apply { start() }
+        }
+        private val workerHandler by lazy {
+            Handler(workerThread.looper)
+        }
+    }
+
+    private val mContext: Context = context!!
     private val weatherUri = Uri.parse("content://weather/weather")
     private val mHandler: Handler = object : Handler(Looper.getMainLooper()) {
         override fun handleMessage(message: Message) {
-            val str = message.obj as String
+            val str = message.obj as? String ?: ""
             this@WeatherView.text = if (TextUtils.isEmpty(str)) " " else str
         }
     }
-    private val mWeatherObserver: ContentObserver?
-    private val mWeatherRunnable: WeatherRunnable
+    private val mWeatherObserver: ContentObserver = WeatherContentObserver(workerHandler)
+    private val mWeatherRunnable: WeatherRunnable = WeatherRunnable()
 
     init {
-        mWeatherObserver = WeatherContentObserver(mHandler)
-        mContext = context!!
-        mWeatherRunnable = WeatherRunnable()
-        context.contentResolver.registerContentObserver(weatherUri, true, mWeatherObserver)
+        mContext.contentResolver.registerContentObserver(weatherUri, true, mWeatherObserver)
         updateWeatherInfo()
     }
 
@@ -58,46 +66,45 @@ class WeatherView(context: Context?, private val showCity: Boolean) : TextView(c
 
     inner class WeatherRunnable : Runnable {
         override fun run() {
-            var str = ""
-            try {
-                val query = mContext.contentResolver.query(weatherUri, null, null, null, null)
-                if (query != null) {
+            val str = try {
+                var result = ""
+                mContext.contentResolver.query(weatherUri, null, null, null, null)?.use { query ->
                     if (query.moveToFirst()) {
-                        str = if (showCity) {
-                            query.getString(query.getColumnIndexOrThrow("city_name")) + " " + query.getString(
-                                query.getColumnIndexOrThrow(
-                                    "description"
-                                )
-                            ) + " " + query.getString(query.getColumnIndexOrThrow("temperature"))
+                        val description = query.getString(query.getColumnIndexOrThrow("description"))
+                        val temperature = query.getString(query.getColumnIndexOrThrow("temperature"))
+                        result = if (showCity) {
+                            val city = query.getString(query.getColumnIndexOrThrow("city_name"))
+                            "$city $description $temperature"
                         } else {
-                            query.getString(query.getColumnIndexOrThrow("description")) + " " + query.getString(
-                                query.getColumnIndexOrThrow(
-                                    "temperature"
-                                )
-                            )
+                            "$description $temperature"
                         }
                     }
-                    query.close()
                 }
+                result
             } catch (_: Exception) {
-
+                ""
             }
-            val obtainMessage2 = mHandler.obtainMessage()
-            obtainMessage2.what = 100
-            obtainMessage2.obj = str
-            mHandler.sendMessage(obtainMessage2)
+
+            mHandler.obtainMessage().apply {
+                what = 100
+                obj = str
+                mHandler.sendMessage(this)
+            }
         }
     }
 
     private fun updateWeatherInfo() {
-        mHandler.removeCallbacks(mWeatherRunnable)
-        mHandler.postDelayed(mWeatherRunnable, 200)
+        workerHandler.removeCallbacks(mWeatherRunnable)
+        workerHandler.postDelayed(mWeatherRunnable, 200)
     }
 
     public override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        if (mWeatherObserver != null) {
+        workerHandler.removeCallbacks(mWeatherRunnable)
+        mHandler.removeCallbacksAndMessages(null)
+        try {
             mContext.contentResolver.unregisterContentObserver(mWeatherObserver)
+        } catch (_: Exception) {
         }
     }
 

@@ -42,6 +42,8 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 
+import de.robv.android.xposed.XC_MethodHook;
+import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 
 public class AppDetails extends BaseHook {
@@ -105,6 +107,39 @@ public class AppDetails extends BaseHook {
                                 } else {
                                     addPref[0].setAccessible(true);
                                 }
+
+                                // 替换 noClickTextPreference 为 miuix.preference.TextPreference，修复应用详情无法点击 (#1441)
+                                XposedBridge.hookMethod(addPref[0], new XC_MethodHook() {
+                                    @Override
+                                    protected void beforeHookedMethod(MethodHookParam p) throws Throwable {
+                                        Object thiz = p.thisObject;
+                                        ClassLoader cl = thiz.getClass().getClassLoader();
+                                        Class<?> textPrefCls = XposedHelpers.findClassIfExists("miuix.preference.TextPreference", cl);
+                                        Class<?> prefCatCls = XposedHelpers.findClassIfExists("androidx.preference.PreferenceCategory", cl);
+                                        if (textPrefCls == null || prefCatCls == null) return;
+
+                                        Field prefField = XposedHelpers.findFirstFieldByExactType(thiz.getClass(), prefCatCls);
+                                        if (prefField == null) return;
+
+                                        Object prefManager = XposedHelpers.callMethod(thiz, "getPreferenceManager");
+                                        Method[] ctxMethods = XposedHelpers.findMethodsByExactParameters(prefManager.getClass(), Context.class);
+                                        if (ctxMethods.length == 0) return;
+
+                                        Context ctx = (Context) XposedHelpers.callMethod(prefManager, ctxMethods[0].getName());
+                                        Object textPref = XposedHelpers.newInstance(textPrefCls, ctx);
+                                        XposedHelpers.callMethod(textPref, "setKey", p.args[0]);
+                                        XposedHelpers.callMethod(textPref, "setTitle", p.args[1]);
+                                        XposedHelpers.callMethod(textPref, "setText", p.args[2]);
+
+                                        prefField.setAccessible(true);
+                                        Object prefGroup = prefField.get(thiz);
+                                        if (prefGroup != null) {
+                                            XposedHelpers.callMethod(prefGroup, "addPreference", textPref);
+                                            p.setResult(null);
+                                        }
+                                    }
+                                });
+
                                 addPref[0].invoke(frag, "apk_versioncode", modRes.getString(R.string.app_details_apk_version_code), String.valueOf(mLastPackageInfo.getLongVersionCode()));
                                 addPref[0].invoke(frag, "app_uid", modRes.getString(R.string.app_details_app_uid), String.valueOf(mLastPackageInfo.applicationInfo.uid));
                                 addPref[0].invoke(frag, "data_path", modRes.getString(R.string.app_details_data_path), mLastPackageInfo.applicationInfo.dataDir);

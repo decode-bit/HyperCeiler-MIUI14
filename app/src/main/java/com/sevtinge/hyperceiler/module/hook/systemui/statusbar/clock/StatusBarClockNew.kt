@@ -39,6 +39,7 @@ import com.sevtinge.hyperceiler.utils.devicesdk.DisplayUtils.*
 import de.robv.android.xposed.*
 import java.lang.reflect.*
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.Pair
 
 object StatusBarClockNew : BaseHook() {
@@ -111,6 +112,119 @@ object StatusBarClockNew : BaseHook() {
         mPrefsMap.getStringAsInt("system_ui_statusbar_clock_style", 0)
     }
 
+    private val secondsFrameCallback = SecondsFrameCallback()
+
+    private class SecondsFrameCallback : Choreographer.FrameCallback {
+        private val clockMap = ConcurrentHashMap<TextView, Method>()
+        private val mainHandler = Handler(Looper.getMainLooper())
+        @Volatile
+        private var choreographer: Choreographer? = null
+        @Volatile
+        private var scheduled = false
+        @Volatile
+        private var active = false
+        @Volatile
+        private var appContext: Context? = null
+        @Volatile
+        private var screenReceiver: BroadcastReceiver? = null
+        private var lastSecond: Long = -1
+
+        private fun isInteractive(): Boolean {
+            val ctx = appContext ?: return true
+            return try {
+                (ctx.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive ?: true
+            } catch (_: Throwable) {
+                true
+            }
+        }
+
+        private fun ensureScreenReceiver(context: Context) {
+            if (screenReceiver != null) return
+            val app = context.applicationContext ?: context
+            appContext = app
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(c: Context?, intent: Intent?) {
+                    when (intent?.action) {
+                        Intent.ACTION_SCREEN_OFF -> pause()
+                        Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> resume()
+                    }
+                }
+            }
+            try {
+                val filter = IntentFilter().apply {
+                    addAction(Intent.ACTION_SCREEN_OFF)
+                    addAction(Intent.ACTION_SCREEN_ON)
+                    addAction(Intent.ACTION_USER_PRESENT)
+                }
+                app.registerReceiver(receiver, filter)
+                screenReceiver = receiver
+            } catch (_: Throwable) {
+            }
+        }
+
+        fun registerClock(clock: TextView, updateTimeMethod: Method) {
+            updateTimeMethod.isAccessible = true
+            ensureScreenReceiver(clock.context)
+            clockMap[clock] = updateTimeMethod
+            clock.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    clockMap[clock] = updateTimeMethod
+                    resume()
+                }
+
+                override fun onViewDetachedFromWindow(v: View) {
+                    clockMap.remove(clock)
+                    if (clockMap.isEmpty()) pause()
+                }
+            })
+            if (clock.isAttachedToWindow) resume()
+        }
+
+        private fun resume() {
+            mainHandler.post {
+                if (clockMap.isEmpty() || !isInteractive()) return@post
+                if (choreographer == null) choreographer = Choreographer.getInstance()
+                active = true
+                if (!scheduled) {
+                    scheduled = true
+                    choreographer?.postFrameCallback(this)
+                }
+            }
+        }
+
+        private fun pause() {
+            mainHandler.post {
+                scheduled = false
+                choreographer?.removeFrameCallback(this)
+            }
+        }
+
+        override fun doFrame(frameTimeNanos: Long) {
+            scheduled = false
+            if (!active || clockMap.isEmpty() || !isInteractive()) return
+            val nowSec = System.currentTimeMillis() / 1000L
+            if (nowSec != lastSecond) {
+                lastSecond = nowSec
+                val iterator = clockMap.entries.iterator()
+                while (iterator.hasNext()) {
+                    val (clock, method) = iterator.next()
+                    if (!clock.isAttachedToWindow) {
+                        iterator.remove()
+                        continue
+                    }
+                    try {
+                        method.invoke(clock)
+                    } catch (_: Throwable) {
+                    }
+                }
+            }
+            if (active && clockMap.isNotEmpty() && isInteractive()) {
+                scheduled = true
+                choreographer?.postFrameCallback(this)
+            }
+        }
+    }
+
     override fun init() {
         statusBarClass.constructorFinder()
             .filterByParamCount(3)
@@ -135,18 +249,7 @@ object StatusBarClockNew : BaseHook() {
 
                     if (isSec && isShowSec) {
                         val updateTimeMethod: Method = miuiClock.javaClass.getDeclaredMethod("updateTime")
-                        val runnable = Runnable {
-                            updateTimeMethod.isAccessible = true
-                            updateTimeMethod.invoke(miuiClock)
-                        }
-
-                        val timerTask = object : TimerTask() {
-                            override fun run() {
-                                Handler(miuiClock.context.mainLooper).post(runnable)
-                            }
-                        }
-
-                        Timer().schedule(timerTask, 1000 - System.currentTimeMillis() % 1000, 1000)
+                        secondsFrameCallback.registerClock(miuiClock, updateTimeMethod)
                     }
                 } catch (_: Exception) {
                 }

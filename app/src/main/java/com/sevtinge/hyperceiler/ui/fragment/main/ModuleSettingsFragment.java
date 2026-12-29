@@ -70,7 +70,11 @@ public class ModuleSettingsFragment extends DashboardFragment
         mIconModePreference.setOnPreferenceChangeListener(this);
         String language = LanguageHelper.getLanguage(requireContext());
         int value = LanguageHelper.resultIndex(LanguageHelper.appLanguages, language);
-        mLanguage.setValueIndex(value);
+        if (value >= 0 && value < mLanguage.getEntryValues().length) {
+            mLanguage.setValueIndex(value);
+        } else {
+            mLanguage.setValueIndex(0);
+        }
         mLanguage.setOnPreferenceChangeListener(
                 (preference, o) -> {
                     LanguageHelper.setIndexLanguage(getActivity(), Integer.parseInt((String) o), true);

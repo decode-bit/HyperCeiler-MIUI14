@@ -34,6 +34,7 @@ import androidx.preference.SwitchPreference;
 import com.sevtinge.hyperceiler.BuildConfig;
 import com.sevtinge.hyperceiler.R;
 import com.sevtinge.hyperceiler.ui.fragment.base.SettingsPreferenceFragment;
+import com.sevtinge.hyperceiler.utils.DialogHelper;
 import com.sevtinge.hyperceiler.utils.log.AndroidLogUtils;
 import com.sevtinge.hyperceiler.utils.shell.ShellInit;
 
@@ -41,7 +42,10 @@ import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 
 public class SafeModeFragment extends SettingsPreferenceFragment implements Preference.OnPreferenceChangeListener {
 
@@ -67,11 +71,12 @@ public class SafeModeFragment extends SettingsPreferenceFragment implements Pref
         mDemo = findPreference("prefs_key_demo_safe_mode_enable");
         mSecurityCenter.setTitle(isMoreHyperOSVersion(1f) ? R.string.security_center_hyperos : R.string.security_center);
         mDemo.setVisible(Objects.equals(BuildConfig.BUILD_TYPE, "debug"));
-        mSystemUi.setChecked(mPkgList.contains("systemui"));
-        mSettings.setChecked(mPkgList.contains("settings"));
-        mHome.setChecked(mPkgList.contains("home"));
-        mSecurityCenter.setChecked(mPkgList.contains("center"));
-        mDemo.setChecked(mPkgList.contains("demo"));
+        Set<String> pkgSet = parsePropSet(getProp("persist.hyperceiler.crash.report"));
+        setCheckedSilently(mSystemUi, pkgSet.contains("systemui"));
+        setCheckedSilently(mSettings, pkgSet.contains("settings"));
+        setCheckedSilently(mHome, pkgSet.contains("home"));
+        setCheckedSilently(mSecurityCenter, pkgSet.contains("center"));
+        setCheckedSilently(mDemo, pkgSet.contains("demo"));
         mHome.setOnPreferenceChangeListener(this);
         mDemo.setOnPreferenceChangeListener(this);
         mSettings.setOnPreferenceChangeListener(this);
@@ -79,6 +84,31 @@ public class SafeModeFragment extends SettingsPreferenceFragment implements Pref
         mSecurityCenter.setOnPreferenceChangeListener(this);
 
         setPreference();
+    }
+
+    /**
+     * 回显安全模式状态时不写回 prefs，避免打开页面后导致解除属性仍停留在安全模式。
+     */
+    private void setCheckedSilently(SwitchPreference preference, boolean checked) {
+        if (preference == null) {
+            return;
+        }
+        preference.setPersistent(false);
+        preference.setChecked(checked);
+        preference.setPersistent(true);
+    }
+
+    private static Set<String> parsePropSet(String raw) {
+        Set<String> pkgSet = new HashSet<>();
+        if (raw != null && !raw.isEmpty()) {
+            for (String item : Arrays.asList(raw.split(","))) {
+                String trimmed = item.trim();
+                if (!trimmed.isEmpty()) {
+                    pkgSet.add(trimmed);
+                }
+            }
+        }
+        return pkgSet;
     }
 
     private void setPreference() {
@@ -140,17 +170,27 @@ public class SafeModeFragment extends SettingsPreferenceFragment implements Pref
             key = "demo";
         }
         if (!key.isEmpty()) {
-            String mPkgList = getProp("persist.hyperceiler.crash.report");
-            if ((boolean) o) {
-                if (mPkgList.isEmpty()) {
-                    mPkgList = key;
-                } else {
-                    mPkgList += "," + key;
-                }
+            boolean enable = (boolean) o;
+            Set<String> pkgSet = parsePropSet(getProp("persist.hyperceiler.crash.report"));
+            if (enable) {
+                pkgSet.add(key);
             } else {
-                mPkgList = mPkgList.replace("," + key, "").replace(key, "");
+                pkgSet.remove(key);
             }
-            ShellInit.getShell().run("setprop persist.hyperceiler.crash.report \"" + mPkgList + "\"").sync();
+            String newPkgList = String.join(",", pkgSet);
+            ShellInit.getShell().run("setprop persist.hyperceiler.crash.report \"" + newPkgList + "\"").sync();
+            String actual = getProp("persist.hyperceiler.crash.report");
+            boolean applied = parsePropSet(actual).contains(key) == enable;
+            if (!applied) {
+                if (getContext() != null) {
+                    DialogHelper.showNoRootPermissionDialog(requireContext());
+                }
+                return false;
+            }
+            mPkgList = actual;
+            if (!enable && getPreferenceManager().getSharedPreferences() != null) {
+                getPreferenceManager().getSharedPreferences().edit().remove(preference.getKey()).apply();
+            }
         }
         return true;
     }

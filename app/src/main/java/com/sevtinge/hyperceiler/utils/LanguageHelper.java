@@ -153,7 +153,7 @@ public class LanguageHelper {
                 return i; // Language匹配成功
             }
         }
-        return -1;
+        return 0;
     }
 
     public static boolean isUpperCase(String string) {

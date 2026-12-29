@@ -283,12 +283,24 @@ public class CrashHook extends HookTool {
 
         String abbr = scopeMap.get(CrashRecord.getPkg(report.get(0)));
 
-        ShellInit.init();
-        ShellInit.getShell().run("setprop persist.hyperceiler.crash.report " + "\"" + stringBuilder + "\"").sync();
+        try {
+            ShellInit.init();
+            ShellInit.getShell().run("setprop persist.hyperceiler.crash.report " + "\"" + stringBuilder + "\"").sync();
 
-        Intent intent = getIntent(abbr);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        mContext.startActivity(intent);
+            Intent intent = getIntent(abbr);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            mContext.startActivity(intent);
+        } catch (Throwable ignore) {
+            try {
+                XposedHelpers.callStaticMethod(
+                        XposedHelpers.findClass("android.os.SystemProperties", null),
+                        "set", "persist.hyperceiler.crash.report", stringBuilder.toString()
+                );
+            } catch (Throwable t) {
+                logE(TAG, "Fallback setprop for safe mode failed", t);
+            }
+            logE(TAG, "start CrashActivity failed, tried fallback SystemProperties.set");
+        }
 
         /*Intent intent = getIntent(abbr, stringBuilder);
         mContext.startService(intent);*/

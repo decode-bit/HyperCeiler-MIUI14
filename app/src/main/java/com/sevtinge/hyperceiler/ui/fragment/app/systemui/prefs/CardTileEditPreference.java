@@ -66,12 +66,19 @@ public class CardTileEditPreference extends Preference {
     public CardTileEditPreference(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
         setLayoutResource(R.layout.preference_card_tile);
+        setSelectable(false);
     }
 
     @Override
     public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
         super.onBindViewHolder(holder);
         mItemView = holder.itemView;
+        mItemView.setClickable(false);
+        mItemView.setFocusable(false);
+        mItemView.setLongClickable(false);
+        mItemView.setPressed(false);
+        mItemView.setOnTouchListener(null);
+        mItemView.setForeground(null);
         mCardTiles = mItemView.findViewById(android.R.id.list);
         mAddCardTiles = mItemView.findViewById(R.id.card_tile_add_list);
         initView();

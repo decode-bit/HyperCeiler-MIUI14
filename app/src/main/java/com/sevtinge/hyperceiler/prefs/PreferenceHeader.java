@@ -73,15 +73,18 @@ public class PreferenceHeader extends XmlPreference {
         setLayoutResource(R.layout.preference_header);
         if (!isScopeGet && !isScopeGetFailed) if (getWhoAmI().equals("root")) getScope();
         if (isUninstall(context)) {
-            mUninstallApp.add(" - " + getTitle() + " (" + getSummary() + ")");
+            String entry = " - " + getTitle() + " (" + getSummary() + ")";
+            if (!mUninstallApp.contains(entry)) mUninstallApp.add(entry);
             setVisible(false);
         } else if (isDisable(context) || isHidden(context)) {
-            mDisableOrHiddenApp.add(" - " + getTitle() + " (" + getSummary() + ")");
+            String entry = " - " + getTitle() + " (" + getSummary() + ")";
+            if (!mDisableOrHiddenApp.contains(entry)) mDisableOrHiddenApp.add(entry);
             setVisible(false);
         }
         if (!scope.contains(getSummary()) && (getSummary() != null) && isScopeGet && !isScopeGetFailed) {
-            notInSelectedScope.add((String) getSummary());
-            String string = " - " + getTitle() + " (" + getSummary() + ")";
+            String pkg = (String) getSummary();
+            if (!notInSelectedScope.contains(pkg)) notInSelectedScope.add(pkg);
+            String string = " - " + getTitle() + " (" + pkg + ")";
             if (!mDisableOrHiddenApp.contains(string) && !mUninstallApp.contains(string) && !mNoScoped.contains(string)) mNoScoped.add(string);
             setVisible(false);
         }
@@ -128,19 +131,26 @@ public class PreferenceHeader extends XmlPreference {
             cursor = db.query(tableName, columns, selection, selectionArgs, null, null, null);
 
             if (cursor != null && cursor.moveToFirst()) {
-                List<String> scopeMid = new ArrayList<>();
-                List<String> scopeUid = new ArrayList<>();
+                java.util.Set<String> candidates = new java.util.LinkedHashSet<>();
 
                 do {
                     String mid = cursor.getString(cursor.getColumnIndex("mid"));
-
-                    scopeMid = queryList(db, "app_pkg_name", "scope", "mid = ?", new String[]{mid}, true);
-                    scopeUid = queryList(db, "app_pkg_name", "scope", "user_id = ?", new String[]{String.valueOf(userId)}, true);
-
-                    scope = new ArrayList<>(scopeMid);
-                    scope.retainAll(scopeUid);
-
+                    if (mid != null) {
+                        try {
+                            candidates.addAll(queryList(db, "app_pkg_name", "scope", "mid = ?", new String[]{mid}, true));
+                        } catch (Throwable t) {
+                            AndroidLogUtils.logW("PreferenceHeader", "Failed querying scope by mid=" + mid, t);
+                        }
+                    }
+                    try {
+                        List<String> scopeUid = queryList(db, "app_pkg_name", "scope", "user_id = ?", new String[]{String.valueOf(userId)}, true);
+                        candidates.retainAll(scopeUid);
+                    } catch (Throwable t) {
+                        AndroidLogUtils.logW("PreferenceHeader", "Failed querying scope by user_id=" + userId, t);
+                    }
                 } while (cursor.moveToNext());
+
+                scope = new ArrayList<>(candidates);
             }
 
         } catch (Exception e) {

@@ -212,27 +212,7 @@ public class HomePageFragment extends DashboardFragment
     @Override
     public void initPrefs() {
         HomepageEntrance.setEntranceStateListen(this);
-        Resources resources = getResources();
-        ThreadPoolManager.getInstance().submit(() -> {
-            XmlResourceParser xml = null;
-            try {
-                xml = resources.getXml(R.xml.prefs_set_homepage_entrance);
-                int event = xml.getEventType();
-                while (event != XmlPullParser.END_DOCUMENT) {
-                    if (event == XmlPullParser.START_TAG && "SwitchPreference".equals(xml.getName())) {
-                        String key = xml.getAttributeValue(ANDROID_NS, "key");
-                        processSwitchPreference(key);
-                    }
-                    event = xml.next();
-                }
-            } catch (XmlPullParserException | IOException e) {
-                AndroidLogUtils.logE(TAG, "An error occurred when reading the XML:", e);
-            } finally {
-                if (xml != null) {
-                    xml.close(); // Ensure the parser is closed
-                }
-            }
-        });
+        applySavedEntranceVisibility();
         mCamera = findPreference("prefs_key_camera_2");
         mSecurityCenter = findPreference("prefs_key_security_center");
         mMiLink = findPreference("prefs_key_milink");
@@ -286,6 +266,21 @@ public class HomePageFragment extends DashboardFragment
 
     }
 
+    private void applySavedEntranceVisibility() {
+        try (XmlResourceParser xml = getResources().getXml(R.xml.prefs_set_homepage_entrance)) {
+            int event = xml.getEventType();
+            while (event != XmlPullParser.END_DOCUMENT) {
+                if (event == XmlPullParser.START_TAG && "SwitchPreference".equals(xml.getName())) {
+                    String key = xml.getAttributeValue(ANDROID_NS, "key");
+                    processSwitchPreference(key);
+                }
+                event = xml.next();
+            }
+        } catch (XmlPullParserException | IOException e) {
+            AndroidLogUtils.logE(TAG, "An error occurred when reading the XML:", e);
+        }
+    }
+
     private void processSwitchPreference(String key) {
         if (key != null) {
             String checkKey = key.replace("_state", "");
@@ -324,6 +319,10 @@ public class HomePageFragment extends DashboardFragment
         if (key != null && summary != null) {
             PreferenceHeader preferenceHeader = findPreference(key);
             if (preferenceHeader != null) {
+                if (!getSharedPreferences().getBoolean(key + "_state", true)) {
+                    preferenceHeader.setVisible(false);
+                    return;
+                }
                 Drawable icon = getPackageIcon(summary);
                 String name = getPackageName(summary);
                 preferenceHeader.setIcon(icon);

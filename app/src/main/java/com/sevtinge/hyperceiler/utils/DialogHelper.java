@@ -89,6 +89,13 @@ public class DialogHelper {
         builder.setPositiveButton(R.string.safe_mode_cancel, (dialog, which) -> {
                     ShellExec shellExec = ShellInit.getShell();
                     shellExec.run("setprop persist.hyperceiler.crash.report \"\"").sync();
+                    PrefsUtils.mSharedPreferences.edit()
+                            .remove("prefs_key_system_ui_safe_mode_enable")
+                            .remove("prefs_key_home_safe_mode_enable")
+                            .remove("prefs_key_system_settings_safe_mode_enable")
+                            .remove("prefs_key_security_center_safe_mode_enable")
+                            .remove("prefs_key_demo_safe_mode_enable")
+                            .apply();
                     activity.finish();
                 });
         builder.setNegativeButton(R.string.safe_mode_ok, (dialog, which) -> activity.finish());
