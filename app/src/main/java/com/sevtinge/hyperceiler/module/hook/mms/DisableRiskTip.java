@@ -47,43 +47,56 @@ public class DisableRiskTip extends BaseHook {
                 return methodData;
             }
         });
-        Method method2 = DexKit.findMember("Method2", new IDexKit() {
+        Method method2 = DexKit.findMember("Method2V2", new IDexKit() {
             @Override
             public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
-                MethodData methodData = bridge.findMethod(FindMethod.create()
+                var list = bridge.findMethod(FindMethod.create()
                         .matcher(MethodMatcher.create()
                                 .usingStrings("11", "460", "12", "")
                                 .returnType(void.class)
-                                .paramTypes("com.miui.smsextra.sdk.SmartContact", "")
-                        )).singleOrNull();
-                return methodData;
+                                .paramCount(2)
+                        ));
+                for (MethodData md : list) {
+                    var params = md.getParamTypes();
+                    if (params.size() == 2 && "com.miui.smsextra.sdk.SmartContact".equals(params.get(0).getName())) {
+                        return md;
+                    }
+                }
+                return null;
             }
         });
-        findAndHookMethod("com.miui.smsextra.sdk.SmartContact", "isRiskyNumber", new MethodHook(){
+        Class<?> smartContactCls = findClassIfExists("com.miui.smsextra.sdk.SmartContact");
+        if (smartContactCls != null) {
+            findAndHookMethod(smartContactCls, "isRiskyNumber", new MethodHook() {
+                @Override
+                protected void before(MethodHookParam param) {
+                    param.setResult(false);
+                }
+            });
+        }
+        MethodHook riskTypeHook = new MethodHook() {
             @Override
-            protected void before(MethodHookParam param) throws Throwable {
-                param.setResult(false);
+            protected void after(MethodHookParam param) {
+                if (param.args == null || param.args.length == 0 || param.args[0] == null) {
+                    return;
+                }
+                Object riskType = getObjectField(param.args[0], "mRiskType");
+                if ("11".equals(riskType) && mPrefsMap.getBoolean("mms_disable_overseas_risk_tip")) {
+                    setObjectField(param.args[0], "mRiskType", "");
+                } else if ("12".equals(riskType) && mPrefsMap.getBoolean("mms_disable_fraud_risk_tip")) {
+                    setObjectField(param.args[0], "mRiskType", "");
+                }
             }
-        });
-        hookMethod(method1, new MethodHook(){
-            @Override
-            protected void after(MethodHookParam param) throws Throwable {
-                // logD("smsrisk g3.a "+getObjectField(param.args[0], "mRiskType"));
-                // 不知道为什么set两遍才能跑，先留在这里吧
-                if (getObjectField(param.args[0], "mRiskType") == "11" && mPrefsMap.getBoolean("mms_disable_overseas_risk_tip")) setObjectField(param.args[0], "mRiskType", ""); setObjectField(param.args[0], "mRiskType", "");
-                if (getObjectField(param.args[0], "mRiskType") == "12" && mPrefsMap.getBoolean("mms_disable_fraud_risk_tip")) setObjectField(param.args[0], "mRiskType", ""); setObjectField(param.args[0], "mRiskType", "");
-                // logD("smsrisk 2 g3.a "+getObjectField(param.args[0], "mRiskType"));
-            }
-        });
-        hookMethod(method2, new MethodHook(){
-            @Override
-            protected void after(MethodHookParam param) throws Throwable {
-                // logD("smsrisk n6.p "+getObjectField(param.args[0], "mRiskType"));
-                // 不知道为什么set两遍才能跑，先留在这里吧
-                if (getObjectField(param.args[0], "mRiskType") == "11" && mPrefsMap.getBoolean("mms_disable_overseas_risk_tip")) setObjectField(param.args[0], "mRiskType", ""); setObjectField(param.args[0], "mRiskType", "");
-                if (getObjectField(param.args[0], "mRiskType") == "12" && mPrefsMap.getBoolean("mms_disable_fraud_risk_tip")) setObjectField(param.args[0], "mRiskType", ""); setObjectField(param.args[0], "mRiskType", "");
-                // logD("smsrisk 2 n6.p "+getObjectField(param.args[0], "mRiskType"));
-            }
-        });
+        };
+        if (method1 != null) {
+            hookMethod(method1, riskTypeHook);
+        } else {
+            logW(TAG, lpparam.packageName, "fillSmartContactByB2c method not found");
+        }
+        if (method2 != null) {
+            hookMethod(method2, riskTypeHook);
+        } else {
+            logW(TAG, lpparam.packageName, "SmartContact riskType setter method not found");
+        }
     }
 }

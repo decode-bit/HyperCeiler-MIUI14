@@ -24,19 +24,19 @@ import com.sevtinge.hyperceiler.module.base.dexkit.*
 import java.lang.reflect.*
 
 object UnlockTurboMode : BaseHook() {
-    private val turboModeMethod by lazy<Method> {
+    private val turboModeMethod by lazy<Method?> {
         DexKit.findMember("UnlockTurboMode") {
             it.findMethod {
                 matcher {
                     usingStrings("DeviceUtil", "xiaomi.hardware.p2p_160m")
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
     override fun init() {
-        turboModeMethod.createHook {
+        turboModeMethod?.createHook {
             returnConstant(true)
-        }
+        } ?: logW(TAG, lpparam.packageName, "p2p_160m turbo mode method not found in current MiShare version")
     }
 }

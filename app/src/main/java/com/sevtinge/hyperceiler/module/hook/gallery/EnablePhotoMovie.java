@@ -25,17 +25,33 @@ import de.robv.android.xposed.XC_MethodHook;
 public class EnablePhotoMovie extends BaseHook {
     @Override
     public void init() {
-        findAndHookMethod("com.miui.mediaeditor.api.MediaEditorApiHelper", "isPhotoMovieAvailable", new BaseHook.MethodHook() {
-            @Override
-            protected void before(XC_MethodHook.MethodHookParam param) throws Throwable {
-                param.setResult(true);
+        Class<?> apiHelper = findClassIfExists("com.miui.mediaeditor.api.MediaEditorApiHelper");
+        if (apiHelper != null) {
+            if (de.robv.android.xposed.XposedHelpers.findMethodExactIfExists(apiHelper, "isPhotoMovieAvailable") != null) {
+                findAndHookMethod(apiHelper, "isPhotoMovieAvailable", new BaseHook.MethodHook() {
+                    @Override
+                    protected void before(XC_MethodHook.MethodHookParam param) {
+                        param.setResult(true);
+                    }
+                });
             }
-        });
-        findAndHookMethod("com.miui.gallery.domain.DeviceFeature", "isDeviceSupportPhotoMovie", new BaseHook.MethodHook() {
-            @Override
-            protected void before(XC_MethodHook.MethodHookParam param) throws Throwable {
-                param.setResult(true);
+            if (de.robv.android.xposed.XposedHelpers.findMethodExactIfExists(apiHelper, "isDeviceSupportPhotoMovie") != null) {
+                findAndHookMethod(apiHelper, "isDeviceSupportPhotoMovie", new BaseHook.MethodHook() {
+                    @Override
+                    protected void before(XC_MethodHook.MethodHookParam param) {
+                        param.setResult(true);
+                    }
+                });
             }
-        });
+        }
+        Class<?> deviceFeature = findClassIfExists("com.miui.gallery.domain.DeviceFeature");
+        if (deviceFeature != null && de.robv.android.xposed.XposedHelpers.findMethodExactIfExists(deviceFeature, "isDeviceSupportPhotoMovie") != null) {
+            findAndHookMethod(deviceFeature, "isDeviceSupportPhotoMovie", new BaseHook.MethodHook() {
+                @Override
+                protected void before(XC_MethodHook.MethodHookParam param) {
+                    param.setResult(true);
+                }
+            });
+        }
     }
 }

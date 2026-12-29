@@ -25,15 +25,21 @@ import com.sevtinge.hyperceiler.module.base.BaseHook
 
 
 object UnlockPrivacyMarking : BaseHook() {
-    private val isClass by lazy {
-        loadClass("com.miui.gallery.editor.photo.screen.mosaic.ScreenMosaicView")
-    }
-
     override fun init() {
-        isClass.methodFinder()
+        val isClass = findClassIfExists("com.miui.gallery.editor.photo.screen.mosaic.ScreenMosaicView")
+        if (isClass == null) {
+            logW(TAG, lpparam.packageName, "ScreenMosaicView not found in current Screenshot version")
+            return
+        }
+        val method = isClass.methodFinder()
             .filterByName("isSupportPrivacyMarking")
-            .single().createHook {
-                returnConstant(true)
-            }
+            .firstOrNull()
+        if (method == null) {
+            logW(TAG, lpparam.packageName, "ScreenMosaicView.isSupportPrivacyMarking not found in current Screenshot version")
+            return
+        }
+        method.createHook {
+            returnConstant(true)
+        }
     }
 }

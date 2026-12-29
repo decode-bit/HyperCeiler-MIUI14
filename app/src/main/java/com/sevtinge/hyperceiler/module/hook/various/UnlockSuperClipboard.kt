@@ -83,15 +83,25 @@ object UnlockSuperClipboard : BaseHook() {
     }
 
     private fun methodSuperClipboard(clsName: String, switch: Boolean) {
-        loadClass(clsName).methodFinder()
+        val cls = findClassIfExists(clsName)
+        if (cls == null) {
+            logW(TAG, lpparam.packageName, "$clsName not found")
+            return
+        }
+        val method = cls.methodFinder()
             .filterByName("isSupportSuperClipboard")
-            .first().createHook {
-                returnConstant(switch)
-            }
+            .firstOrNull()
+        if (method == null) {
+            logW(TAG, lpparam.packageName, "$clsName.isSupportSuperClipboard not found")
+            return
+        }
+        method.createHook {
+            returnConstant(switch)
+        }
     }
 
     private fun dexKitSuperClipboard(switch: Boolean) {
-        val ro by lazy<Method> {
+        val ro by lazy<Method?> {
             DexKit.findMember("dexKitSuperClipboardRo") {
                 it.findMethod {
                     matcher {
@@ -102,7 +112,7 @@ object UnlockSuperClipboard : BaseHook() {
             }
         }
 
-        val sys by lazy<Method> {
+        val sys by lazy<Method?> {
             DexKit.findMember("dexKitSuperClipboardSys") {
                 it.findMethod {
                     matcher {
@@ -113,7 +123,12 @@ object UnlockSuperClipboard : BaseHook() {
             }
         }
 
-        setOf(ro, sys).toSet().createHooks {
+        val targets = listOfNotNull(ro, sys)
+        if (targets.isEmpty()) {
+            logW(TAG, lpparam.packageName, "SuperClipboard methods not found in current version")
+            return
+        }
+        targets.toSet().createHooks {
             returnConstant(switch)
         }
     }

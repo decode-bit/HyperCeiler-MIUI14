@@ -42,10 +42,13 @@ public class CloudList extends BaseHook {
                         .matcher(MethodMatcher.create()
                                 .usingStrings("support_google_csp_sync")
                         )).singleOrNull();
-                methodData.toDexMethod().serialize();
                 return methodData;
             }
         });
+        if (method == null) {
+            logW(TAG, lpparam.packageName, "support_google_csp_sync method not found");
+            return;
+        }
         hookMethod(method, new MethodHook() {
             @Override
             protected void before(XC_MethodHook.MethodHookParam param) throws Throwable {

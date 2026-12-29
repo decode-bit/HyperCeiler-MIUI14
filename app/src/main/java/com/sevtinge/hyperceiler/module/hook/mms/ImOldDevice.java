@@ -46,6 +46,10 @@ public class ImOldDevice extends BaseHook {
                 return methodData;
             }
         });
+        if (method == null) {
+            logW(TAG, lpparam.packageName, "isOld method not found in current MMS version");
+            return;
+        }
         hookMethod(method, new MethodHook() {
             @Override
             protected void before(XC_MethodHook.MethodHookParam param) throws Throwable {

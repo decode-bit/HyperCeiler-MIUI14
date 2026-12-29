@@ -26,15 +26,21 @@ import com.sevtinge.hyperceiler.module.base.*
 object UnlockAIGallery : BaseHook() {
     override fun init() {
         // by 聖小熊
-        loadClass("com.miui.gallery.ai.utils.AiGalleryUtil\$Companion").methodFinder()
-            .filterByName("hasUseAccess")
-            .first().createHook {
+        val utilClass = findClassIfExists("com.miui.gallery.ai.utils.AiGalleryUtil\$Companion")
+        val widgetClass = findClassIfExists("com.miui.gallery.ai.widget.AiEntranceView")
+        if (utilClass == null && widgetClass == null) {
+            logW(TAG, lpparam.packageName, "AI Gallery classes not found in current Gallery version")
+            return
+        }
+        utilClass?.methodFinder()
+            ?.filterByName("hasUseAccess")
+            ?.firstOrNull()?.createHook {
                 returnConstant(true)
             }
 
-        loadClass("com.miui.gallery.ai.widget.AiEntranceView").methodFinder()
-            .filterByName("setVisibility")
-            .first().createHook {
+        widgetClass?.methodFinder()
+            ?.filterByName("setVisibility")
+            ?.firstOrNull()?.createHook {
                 returnConstant(null)
             }
     }

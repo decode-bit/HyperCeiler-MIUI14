@@ -45,6 +45,10 @@ public class DisableWatermark extends BaseHook {
                 return methodData;
             }
         });
+        if (method == null) {
+            logW(TAG, lpparam.packageName, "DisableWatermark target method not found");
+            return;
+        }
         hookMethod(method, new MethodHook() {
             @Override
             protected void before(XC_MethodHook.MethodHookParam param) throws Throwable {

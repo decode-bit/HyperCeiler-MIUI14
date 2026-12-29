@@ -26,10 +26,20 @@ import com.sevtinge.hyperceiler.module.base.*
 object UnlockAllCaptions : BaseHook() {
     override fun init() {
         // by PedroZ
-        loadClass("com.xiaomi.aiasst.vision.common.BuildConfigUtils").methodFinder()
+        val clazz = findClassIfExists("com.xiaomi.aiasst.vision.common.BuildConfigUtils")
+        if (clazz == null) {
+            logW(TAG, lpparam.packageName, "BuildConfigUtils not found in current version")
+            return
+        }
+        val method = clazz.methodFinder()
             .filterByName("isSupplierOnline")
-            .single().createHook {
-                returnConstant(true)
-            }
+            .firstOrNull()
+        if (method == null) {
+            logW(TAG, lpparam.packageName, "BuildConfigUtils.isSupplierOnline not found in current version")
+            return
+        }
+        method.createHook {
+            returnConstant(true)
+        }
     }
 }

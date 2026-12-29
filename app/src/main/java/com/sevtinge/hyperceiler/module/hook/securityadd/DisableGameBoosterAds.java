@@ -40,38 +40,65 @@ public class DisableGameBoosterAds extends BaseHook {
                 MethodData methodData = bridge.findMethod(FindMethod.create()
                         .matcher(MethodMatcher.create()
                                 .usingStrings("is_international")
+                                .returnType(String.class)
                         )).singleOrNull();
+                if (methodData == null) {
+                    methodData = bridge.findMethod(FindMethod.create()
+                            .matcher(MethodMatcher.create()
+                                    .usingStrings("is_international")
+                            )).singleOrNull();
+                }
                 return methodData;
             }
         });
-        hookMethod(method1, new MethodHook() {
-            @Override
-            protected void before(MethodHookParam param) throws Throwable {
-                findAndHookMethod(JSONObject.class, "put", String.class, boolean.class, new MethodHook() {
-                    @Override
-                    protected void before(MethodHookParam param) throws Throwable {
-                        param.args[1] = true;
+        if (method1 != null && method1.getReturnType() == String.class) {
+            hookMethod(method1, new MethodHook() {
+                @Override
+                protected void after(MethodHookParam param) {
+                    Object result = param.getResult();
+                    if (result instanceof String jsonStr) {
+                        try {
+                            JSONObject json = new JSONObject(jsonStr);
+                            if (json.has("is_international")) {
+                                json.put("is_international", true);
+                                param.setResult(json.toString());
+                            }
+                        } catch (Throwable ignored) {
+                        }
                     }
-                });
-            }
-        });
+                }
+            });
+        } else {
+            logW(TAG, lpparam.packageName, "IsInternational String method not found: " + method1);
+        }
 
-        Method method2 = DexKit.findMember("Xunyou", new IDexKit() {
+        Method method2 = DexKit.findMember("XunyouGuideSwitch", new IDexKit() {
             @Override
             public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
                 MethodData methodData = bridge.findMethod(FindMethod.create()
                         .matcher(MethodMatcher.create()
-                                .usingStrings("gt_xunyou_net_privacy_alter_not_show")
+                                .usingStrings("gt_xunyou_net_privacy_alter_not_show", "gamebooster_free_send_netbooster_open_nomore")
+                                .returnType(boolean.class)
                         )).singleOrNull();
+                if (methodData == null) {
+                    methodData = bridge.findMethod(FindMethod.create()
+                            .matcher(MethodMatcher.create()
+                                    .usingStrings("gt_xunyou_net_privacy_alter_not_show")
+                                    .returnType(boolean.class)
+                            )).singleOrNull();
+                }
                 return methodData;
             }
         });
-        hookMethod(method2, new replaceHookedMethod() {
-            @Override
-            protected Object replace(MethodHookParam param) throws Throwable {
-                return null;
-            }
-        });
-
+        if (method2 != null) {
+            hookMethod(method2, new MethodHook() {
+                @Override
+                protected void before(MethodHookParam param) {
+                    param.setResult(true);
+                }
+            });
+        } else {
+            logW(TAG, lpparam.packageName, "Xunyou guide dialog boolean method not found");
+        }
     }
 }

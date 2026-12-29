@@ -19,8 +19,10 @@
 package com.sevtinge.hyperceiler.module.hook.mishare
 
 import android.content.*
+import android.provider.Settings
 import android.util.*
 import android.widget.*
+import com.github.kyuubiran.ezxhelper.EzXHelper
 import com.github.kyuubiran.ezxhelper.HookFactory.`-Static`.createHook
 import com.github.kyuubiran.ezxhelper.HookFactory.`-Static`.createHooks
 import com.sevtinge.hyperceiler.R
@@ -39,28 +41,33 @@ import org.luckypray.dexkit.result.*
 import java.lang.reflect.*
 
 object NoAutoTurnOff : BaseHook() {
-    private val nullMethod by lazy<Method> {
-        DexKit.findMember("NoAutoTurnOff1") {
+    private val nullMethod by lazy<Method?> {
+        DexKit.findMember("NoAutoTurnOff1V2") {
             it.findMethod {
                 matcher {
                     usingStrings("MiShareService", "EnabledState")
                     usingNumbers(600000L)
                 }
-            }.single()
+            }.singleOrNull() ?: it.findMethod {
+                matcher {
+                    usingStrings("MiShareService", "EnabledState")
+                    usingNumbers(600000)
+                }
+            }.singleOrNull()
         }
     }
 
-    private val nullMethodNew by lazy<Method> {
+    private val nullMethodNew by lazy<Method?> {
         DexKit.findMember("NoAutoTurnOff1N") {
             it.findMethod {
                 matcher {
                     usingStrings("UnionShare", "EnabledState")
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
-    private val null2Method by lazy<Method> {
+    private val null2Method by lazy<Method?> {
         DexKit.findMember("NoAutoTurnOff2") {
             it.findMethod {
                 matcher {
@@ -70,11 +77,11 @@ object NoAutoTurnOff : BaseHook() {
                     paramCount = 2
                     modifiers = Modifier.STATIC
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
-    private val null3Method by lazy<Method> {
+    private val null3Method by lazy<Method?> {
         DexKit.findMember("NoAutoTurnOff3") {
             it.findMethod {
                 matcher {
@@ -82,17 +89,17 @@ object NoAutoTurnOff : BaseHook() {
                     usingNumbers(600000L)
                     modifiers = Modifier.PRIVATE
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
-    private val stopAdvertAllMethod by lazy<Method> {
+    private val stopAdvertAllMethod by lazy<Method?> {
         DexKit.findMember("NoAutoTurnOff9") {
             it.findMethod {
                 matcher {
                     usingStrings("stopAdvertAll timeout. try stop ")
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
@@ -123,7 +130,7 @@ object NoAutoTurnOff : BaseHook() {
         }
     }
 
-    private val showToastMethod by lazy<Method> {
+    private val showToastMethod by lazy<Method?> {
         DexKit.findMember("NoAutoTurnOff5") {
             it.findMethod {
                 matcher {
@@ -139,7 +146,7 @@ object NoAutoTurnOff : BaseHook() {
         }
     }
 
-    private val nullField by lazy<Field> {
+    private val nullField by lazy<Field?> {
         DexKit.findMember("NoAutoTurnOff6") {
             it.findField {
                 matcher {
@@ -156,7 +163,7 @@ object NoAutoTurnOff : BaseHook() {
         }
     }
 
-    private val null2Field by lazy<Field> {
+    private val null2Field by lazy<Field?> {
         DexKit.findMember("NoAutoTurnOff7") {
             it.findField {
                 matcher {
@@ -173,7 +180,7 @@ object NoAutoTurnOff : BaseHook() {
         }
     }
 
-    private val null2FieldMethod by lazy<Method> {
+    private val null2FieldMethod by lazy<Method?> {
         DexKit.findMember("NoAutoTurnOff8") {
             it.findMethod {
                 matcher {
@@ -182,120 +189,148 @@ object NoAutoTurnOff : BaseHook() {
                     paramCount = 0
                     modifiers = Modifier.PRIVATE
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
 
     override fun init() {
-
         // 禁用小米互传功能自动关闭部分
         if (isMoreHyperOSVersion(2f)) {
-            hookMethod(stopAdvertAllMethod, object : MethodHook() {
-                override fun before(param: MethodHookParam?) {
-                    param!!.result = null
-                }
-            })
-        } else {
-            runCatching {
-                try {
-                    setOf(nullMethod, null2Method).createHooks {
-                        returnConstant(null)
-                    }
-                } catch (_: Exception) {
-                    setOf(nullMethodNew, null2Method).createHooks {
-                        returnConstant(null)
-                    }
-                }
-            }
-
-            runCatching {
-                null3Method.createHook {
-                    after {
-                        val d = it.thisObject.getObjectField("d")
-                        XposedHelpers.callMethod(d, "removeCallbacks", it.thisObject)
-                        logI(
-                            TAG, this@NoAutoTurnOff.lpparam.packageName,
-                            "null3Method hook success, $d"
-                        )
-                    }
-                }
-            }
-
-            runCatching {
-                findAndHookConstructor(nullField.javaClass, object : MethodHook() {
-                    override fun after(param: MethodHookParam) {
-                        XposedHelpers.setObjectField(param.thisObject, nullField.name, 2147483647)
-                        logI(TAG, lpparam.packageName, "nullField hook success, $nullField")
+            stopAdvertAllMethod?.let {
+                hookMethod(it, object : MethodHook() {
+                    override fun before(param: MethodHookParam?) {
+                        param!!.result = null
                     }
                 })
+            } ?: logW(TAG, lpparam.packageName, "stopAdvertAllMethod not found")
+        } else {
+            val targetEnabled = nullMethod ?: nullMethodNew
+            targetEnabled?.let {
+                it.createHook {
+                    before { param ->
+                        // On MIUI 14 MiShare 2.16.0, EnabledState.a() sets mishare_enabled=1 and schedules msg 32 for 600000ms.
+                        // Keep normal hook behavior for newer versions while avoiding skipping unrelated state updates if possible.
+                        if (it.parameterCount == 0 && it.name == "a") {
+                            val outer = runCatching { param.thisObject.getObjectField("this\$0") }.getOrNull()
+                            val parent = outer?.let { o -> runCatching { o.getObjectField("this\$0") }.getOrNull() }
+                            if (parent != null) {
+                                runCatching {
+                                    Settings.System.putInt(
+                                        (parent as Context).contentResolver,
+                                        "mishare_enabled",
+                                        1
+                                    )
+                                }
+                            }
+                        }
+                        param.result = null
+                    }
+                }
+            }
+            null2Method?.createHook {
+                returnConstant(null)
             }
 
-            try {
+            null3Method?.let { m ->
                 runCatching {
-                    hookMethod(null2FieldMethod, object : MethodHook() {
+                    m.createHook {
+                        after {
+                            val d = it.thisObject.getObjectField("d")
+                            XposedHelpers.callMethod(d, "removeCallbacks", it.thisObject)
+                            logI(
+                                TAG, this@NoAutoTurnOff.lpparam.packageName,
+                                "null3Method hook success, $d"
+                            )
+                        }
+                    }
+                }
+            }
+
+            nullField?.let { f ->
+                runCatching {
+                    findAndHookConstructor(f.declaringClass, object : MethodHook() {
+                        override fun after(param: MethodHookParam) {
+                            XposedHelpers.setObjectField(param.thisObject, f.name, 2147483647)
+                            logI(TAG, lpparam.packageName, "nullField hook success, $f")
+                        }
+                    })
+                }
+            }
+
+            val f2 = null2Field
+            val m2 = null2FieldMethod
+            if (f2 != null && m2 != null) {
+                runCatching {
+                    hookMethod(m2, object : MethodHook() {
                         override fun before(param: MethodHookParam) {
                             XposedHelpers.setObjectField(
                                 param.thisObject,
-                                null2Field.name,
+                                f2.name,
                                 2147483647
                             )
                         }
                     })
                 }
-            } catch (_: Exception) {
             }
         }
 
         // 干掉小米互传十分钟倒计时 Toast
+        var toastHooked = false
+        val suppressAutoCloseToast: (String) -> Unit = { targetResName ->
+            val hookedGetString = arrayOf(false)
+            val installOnce = {
+                if (!hookedGetString[0]) {
+                    hookedGetString[0] = true
+                    findAndHookMethod(
+                        Context::class.java,
+                        "getString",
+                        Int::class.java,
+                        object : MethodHook() {
+                            override fun before(param: MethodHookParam) {
+                                val resId = param.args[0] as Int
+                                val resName = runCatching {
+                                    (param.thisObject as Context).resources.getResourceName(resId)
+                                }.getOrNull()
+                                if (resName == targetResName) param.result = "Modify by HyperCeiler"
+                            }
+                        }
+                    )
+                }
+            }
+            if (toastMethod.isNotEmpty()) {
+                toastMethod.createHooks {
+                    before { installOnce() }
+                }
+                toastHooked = true
+            } else if (toastMethodNew.isNotEmpty()) {
+                toastMethodNew.createHooks {
+                    before { installOnce() }
+                }
+                toastHooked = true
+            }
+            if (toastHooked) {
+                showToastMethod?.let { m ->
+                    hookMethod(m, object : MethodHook() {
+                        override fun before(param: MethodHookParam) {
+                            if (param.args[1]?.toString() == "Modify by HyperCeiler") param.result = null
+                        }
+                    })
+                }
+            }
+        }
+
         if (toastMethod.isNotEmpty()) {
-            toastMethod.createHooks {
-                before { param ->
-                    findAndHookMethod(
-                        Context::class.java,
-                        "getString",
-                        Int::class.java,
-                        object : MethodHook() {
-                            override fun before(param: MethodHookParam) {
-                                val resName =
-                                    (param.thisObject as Context).resources.getResourceName(param.args[0] as Int)
-                                if (resName == "com.miui.mishare.connectivity:string/toast_auto_close_in_minutes") param.result =
-                                    "Modify by HyperCeiler"
-                            }
-                        })
-                }
-            }
-            hookMethod(showToastMethod, object : MethodHook() {
-                @Throws(Throwable::class)
-                override fun before(param: MethodHookParam) {
-                    if (param.args[1].toString() == "Modify by HyperCeiler") param.result =
-                        null
-                }
-            })
+            suppressAutoCloseToast("com.miui.mishare.connectivity:string/toast_auto_close_in_minutes")
         } else {
-            toastMethodNew.createHooks {
-                before { param ->
-                    findAndHookMethod(
-                        Context::class.java,
-                        "getString",
-                        Int::class.java,
-                        object : MethodHook() {
-                            override fun before(param: MethodHookParam) {
-                                val resName =
-                                    (param.thisObject as Context).resources.getResourceName(param.args[0] as Int)
-                                if (resName == "com.miui.mishare.connectivity:string/toast_or_desc_advert_all_open") param.result =
-                                    "Modify by HyperCeiler"
-                            }
-                        })
-                }
+            // In MIUI 14 2.16.0, toast_auto_close_in_minutes is formatted in MiSharePermissionActivity/MiShareTileService
+            suppressAutoCloseToast("com.miui.mishare.connectivity:string/toast_auto_close_in_minutes")
+            val hasAdvertAllOpen = runCatching {
+                val res = EzXHelper.appContext.resources
+                res.getIdentifier("switch_mode_all", "string", lpparam.packageName) != 0
+            }.getOrDefault(false)
+            if (hasAdvertAllOpen) {
+                mResHook.setResReplacement("com.miui.mishare.connectivity", "string", "switch_mode_all", R.string.mishare_hook_switch_mode_all)
             }
-            hookMethod(showToastMethod, object : MethodHook() {
-                @Throws(Throwable::class)
-                override fun before(param: MethodHookParam) {
-                    if (param.args[1].toString() == "Modify by HyperCeiler") param.result =
-                        null
-                }
-            })
-            mResHook.setResReplacement("com.miui.mishare.connectivity", "string", "switch_mode_all", R.string.mishare_hook_switch_mode_all)
         }
     }
 }

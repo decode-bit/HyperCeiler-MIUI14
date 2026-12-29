@@ -26,13 +26,23 @@ import com.sevtinge.hyperceiler.module.base.BaseHook;
 public class UnlockVoiceLink extends BaseHook {
     @Override
     public void init() throws NoSuchMethodException {
-        findAndHookMethod("com.android.phone.MiuiPhoneUtils", "isSupportVoiceLinkFeature", new MethodHook(){
-            @Override
-            protected void before(MethodHookParam param) throws Throwable {
-                param.setResult(true);
+        Class<?> phoneUtils = findClassIfExists("com.android.phone.MiuiPhoneUtils");
+        if (phoneUtils != null && de.robv.android.xposed.XposedHelpers.findMethodExactIfExists(phoneUtils, "isSupportVoiceLinkFeature") != null) {
+            findAndHookMethod(phoneUtils, "isSupportVoiceLinkFeature", new MethodHook() {
+                @Override
+                protected void before(MethodHookParam param) {
+                    param.setResult(true);
+                }
+            });
+        } else {
+            logW(TAG, lpparam.packageName, "MiuiPhoneUtils.isSupportVoiceLinkFeature not found in current Phone version");
+        }
+        Class<?> cloudCtrl = findClassIfExists("com.android.phone.CloudController.TelephonyCloudController");
+        if (cloudCtrl != null) {
+            try {
+                setStaticBooleanField(cloudCtrl, "CLOUD_VOICE_LINK_FEATURE_DISABLED", false);
+            } catch (Throwable ignored) {
             }
-        });
-        setStaticBooleanField(findClassIfExists("com.android.phone.CloudController.TelephonyCloudController"), "CLOUD_VOICE_LINK_FEATURE_DISABLED", false);
-
+        }
     }
 }

@@ -36,33 +36,65 @@ public class UnPrivacyWatermark extends BaseHook {
     public void init() {
         Class<?> oldPrivacyWatermarkActivity = findClassIfExists("com.miui.gallery.editor.photo.app.PrivacyWatermarkActivity");
         if (oldPrivacyWatermarkActivity != null) {
-            findAndHookMethod("com.miui.gallery.editor.photo.app.PrivacyWatermarkActivity", "setWordMaxLength", int.class, new MethodHook() {
+            findAndHookMethod(oldPrivacyWatermarkActivity, "setWordMaxLength", int.class, new MethodHook() {
                 @Override
-                protected void before(MethodHookParam param) throws Throwable {
-                    param.setResult(num);
+                protected void before(MethodHookParam param) {
+                    // In Gallery 3.5.7.10 setWordMaxLength(int) returns void and applies InputFilter.LengthFilter(i)
+                    param.args[0] = num;
                 }
             });
-            findAndHookMethod("com.miui.gallery.editor.photo.app.PrivacyWatermarkActivity", "drawWatermark", Canvas.class, String.class, int.class, int.class, int.class, new MethodHook() {
-                @Override
-                protected void before(MethodHookParam param) throws Throwable {
-                    drawWatermark((Canvas) param.args[0], (String) param.args[1], (int) param.args[2], (int) param.args[3], (int) param.args[4], true);
-                    param.setResult(null);
-                }
-            });
+            Class<?> helperCls = findClassIfExists("com.miui.gallery.editor.photo.app.privacy.PrivacyWatermarkHelper");
+            if (helperCls != null && de.robv.android.xposed.XposedHelpers.findMethodExactIfExists(
+                    helperCls, "drawWatermark", Canvas.class, String.class, int.class, int.class, int.class) != null) {
+                findAndHookMethod(helperCls, "drawWatermark", Canvas.class, String.class, int.class, int.class, int.class, new MethodHook() {
+                    @Override
+                    protected void before(MethodHookParam param) {
+                        drawWatermark((Canvas) param.args[0], (String) param.args[1], (int) param.args[2], (int) param.args[3], (int) param.args[4], true);
+                        param.setResult(null);
+                    }
+                });
+            } else if (de.robv.android.xposed.XposedHelpers.findMethodExactIfExists(
+                    oldPrivacyWatermarkActivity, "drawWatermark", Canvas.class, String.class, int.class, int.class, int.class) != null) {
+                findAndHookMethod(oldPrivacyWatermarkActivity, "drawWatermark", Canvas.class, String.class, int.class, int.class, int.class, new MethodHook() {
+                    @Override
+                    protected void before(MethodHookParam param) {
+                        drawWatermark((Canvas) param.args[0], (String) param.args[1], (int) param.args[2], (int) param.args[3], (int) param.args[4], true);
+                        param.setResult(null);
+                    }
+                });
+            }
         } else {
-            findAndHookMethod("com.miui.gallery.privacywatermark.PrivacyWatermarkActivity", "setWordMaxLength", int.class, new MethodHook() {
+            Class<?> newActivity = findClassIfExists("com.miui.gallery.privacywatermark.PrivacyWatermarkActivity");
+            if (newActivity == null) {
+                logW(TAG, lpparam.packageName, "PrivacyWatermarkActivity not found");
+                return;
+            }
+            findAndHookMethod(newActivity, "setWordMaxLength", int.class, new MethodHook() {
                 @Override
-                protected void before(MethodHookParam param) throws Throwable {
-                    param.setResult(num);
+                protected void before(MethodHookParam param) {
+                    param.args[0] = num;
                 }
             });
-            findAndHookMethod("com.miui.gallery.privacywatermark.PrivacyWatermarkActivity", "drawWatermark", Canvas.class, String.class, int.class, int.class, int.class, new MethodHook() {
-                @Override
-                protected void before(MethodHookParam param) throws Throwable {
-                    drawWatermark((Canvas) param.args[0], (String) param.args[1], (int) param.args[2], (int) param.args[3], (int) param.args[4], true);
-                    param.setResult(null);
-                }
-            });
+            Class<?> helperCls = findClassIfExists("com.miui.gallery.privacywatermark.PrivacyWatermarkHelper");
+            if (helperCls != null && de.robv.android.xposed.XposedHelpers.findMethodExactIfExists(
+                    helperCls, "drawWatermark", Canvas.class, String.class, int.class, int.class, int.class) != null) {
+                findAndHookMethod(helperCls, "drawWatermark", Canvas.class, String.class, int.class, int.class, int.class, new MethodHook() {
+                    @Override
+                    protected void before(MethodHookParam param) {
+                        drawWatermark((Canvas) param.args[0], (String) param.args[1], (int) param.args[2], (int) param.args[3], (int) param.args[4], false);
+                        param.setResult(null);
+                    }
+                });
+            } else if (de.robv.android.xposed.XposedHelpers.findMethodExactIfExists(
+                    newActivity, "drawWatermark", Canvas.class, String.class, int.class, int.class, int.class) != null) {
+                findAndHookMethod(newActivity, "drawWatermark", Canvas.class, String.class, int.class, int.class, int.class, new MethodHook() {
+                    @Override
+                    protected void before(MethodHookParam param) {
+                        drawWatermark((Canvas) param.args[0], (String) param.args[1], (int) param.args[2], (int) param.args[3], (int) param.args[4], false);
+                        param.setResult(null);
+                    }
+                });
+            }
         }
     }
 

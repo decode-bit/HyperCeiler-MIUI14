@@ -48,6 +48,10 @@ public class DisableRootedCheck extends BaseHook {
                 return methodData;
             }
         });
+        if (methods == null || methods.isEmpty()) {
+            logW(TAG, lpparam.packageName, "No root-check methods matching /system/bin/ found in current GuardProvider version");
+            return;
+        }
         for (Method method : methods) {
             // Method method = methodData.getMethodInstance(lpparam.classLoader);
             logD(TAG, lpparam.packageName, "Current hooking method is " + method);

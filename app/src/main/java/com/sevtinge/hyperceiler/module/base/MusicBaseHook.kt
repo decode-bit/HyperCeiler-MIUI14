@@ -61,8 +61,9 @@ abstract class MusicBaseHook : BaseHook() {
     init {
         loadClass("android.app.Application").methodFinder().filterByName("onCreate").first()
             .createAfterHook {
+                if (lpparam == null) return@createAfterHook
                 registerLyricListener(context, API.API_VERSION, receiver)
-                if (isDebug()) logD(TAG, lpparam.packageName, "registerLyricListener")
+                if (isDebug()) logD(TAG, lpparam?.packageName ?: context.packageName, "registerLyricListener")
             }
     }
 

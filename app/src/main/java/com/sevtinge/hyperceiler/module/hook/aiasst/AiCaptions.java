@@ -25,6 +25,22 @@ import com.sevtinge.hyperceiler.module.base.BaseHook;
 import de.robv.android.xposed.XposedHelpers;
 
 public class AiCaptions extends BaseHook {
+    private void hookReturnTrue(Class<?> clazz, String methodName, Object... paramTypes) {
+        if (clazz == null) return;
+        try {
+            Object[] args = new Object[paramTypes.length + 1];
+            System.arraycopy(paramTypes, 0, args, 0, paramTypes.length);
+            args[paramTypes.length] = new MethodHook() {
+                @Override
+                protected void before(MethodHookParam param) {
+                    param.setResult(true);
+                }
+            };
+            findAndHookMethod(clazz, methodName, args);
+        } catch (Throwable ignored) {
+        }
+    }
+
     @Override
     public void init() throws NoSuchMethodException {
         Class<?> mSupportAiSubtitlesUtils = findClassIfExists("com.xiaomi.aiasst.vision.utils.SupportAiSubtitlesUtils");
@@ -32,86 +48,23 @@ public class AiCaptions extends BaseHook {
         Class<?> mWhitelistChecker = findClassIfExists("com.xiaomi.aiasst.vision.picksound.whitelist.WhitelistChecker");
         Class<?> mMMKVUtils = findClassIfExists("com.xiaomi.aiasst.vision.utils.MMKVUtils");
 
-        try {
-            XposedHelpers.setStaticBooleanField(mWhitelistChecker, "mVerified", true);
-        } catch (Throwable ignored) {
+        if (mWhitelistChecker != null) {
+            try {
+                XposedHelpers.setStaticBooleanField(mWhitelistChecker, "mVerified", true);
+            } catch (Throwable ignored) {
+            }
         }
 
-        try {
-            findAndHookMethod(mSupportAiSubtitlesUtils, "isSupportAiSubtitles", Context.class, new MethodHook() {
-                @Override
-                protected void before(MethodHookParam param) throws Throwable {
-                    param.setResult(true);
-                }
-            });
-        } catch (Throwable ignored) {
-        }
-        try {
-            findAndHookMethod(mSupportAiSubtitlesUtils, "isSupportOfflineAiSubtitles", Context.class, new MethodHook() {
-                @Override
-                protected void before(MethodHookParam param) throws Throwable {
-                    param.setResult(true);
-                }
-            });
-        } catch (Throwable ignored) {
-        }
-        try {
-            findAndHookMethod(mSupportAiSubtitlesUtils, "deviceWhetherSupportOfflineSubtitles", Context.class, new MethodHook() {
-                @Override
-                protected void before(MethodHookParam param) throws Throwable {
-                    param.setResult(true);
-                }
-            });
-        } catch (Throwable ignored) {
-        }
-        try {
-            findAndHookMethod(mSupportAiSubtitlesUtils, "isSupportJapanKorea", Context.class, new MethodHook() {
-                @Override
-                protected void before(MethodHookParam param) throws Throwable {
-                    param.setResult(true);
-                }
-            });
-        } catch (Throwable ignored) {
-        }
-        try {
-            findAndHookMethod(mSupportAiSubtitlesUtils, "isSupportJapanKoreaTranslation", Context.class, new MethodHook() {
-                @Override
-                protected void before(MethodHookParam param) throws Throwable {
-                    param.setResult(true);
-                }
-            });
-        } catch (Throwable ignored) {
-        }
+        hookReturnTrue(mSupportAiSubtitlesUtils, "isSupportAiSubtitles", Context.class);
+        hookReturnTrue(mSupportAiSubtitlesUtils, "isSupportOfflineAiSubtitles", Context.class);
+        hookReturnTrue(mSupportAiSubtitlesUtils, "deviceWhetherSupportOfflineSubtitles", Context.class);
+        hookReturnTrue(mSupportAiSubtitlesUtils, "isSupportJapanKorea", Context.class);
+        hookReturnTrue(mSupportAiSubtitlesUtils, "isSupportJapanKoreaTranslation", Context.class);
 
-        try {
+        hookReturnTrue(mMMKVUtils, "isSupportJapanKoreaTranslation");
+        hookReturnTrue(mMMKVUtils, "isSupportSubtitleTranslation");
+        hookReturnTrue(mMMKVUtils, "isSupportNewSimultaneousInterpretation");
 
-            findAndHookMethod(mMMKVUtils, "isSupportJapanKoreaTranslation", new MethodHook() {
-                @Override
-                protected void before(MethodHookParam param) throws Throwable {
-                    param.setResult(true);
-                }
-            });
-        } catch (Throwable ignored) {
-        }
-
-        try {
-
-            findAndHookMethod(mMMKVUtils, "isSupportNewSimultaneousInterpretation", new MethodHook() {
-                @Override
-                protected void before(MethodHookParam param) throws Throwable {
-                    param.setResult(true);
-                }
-            });
-        } catch (Throwable ignored) {
-        }
-        try {
-            findAndHookMethod(mSystemUtils, "isSupportAiPickSoundDevice", new MethodHook() {
-                @Override
-                protected void before(MethodHookParam param) throws Throwable {
-                    param.setResult(true);
-                }
-            });
-        } catch (Throwable ignored) {
-        }
+        hookReturnTrue(mSystemUtils, "isSupportAiPickSoundDevice");
     }
 }

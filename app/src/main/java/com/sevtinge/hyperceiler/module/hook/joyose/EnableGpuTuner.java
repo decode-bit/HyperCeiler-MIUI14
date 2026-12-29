@@ -46,6 +46,10 @@ public class EnableGpuTuner extends BaseHook {
                 return methodData;
             }
         });
+        if (method == null) {
+            logW(TAG, lpparam.packageName, "EnableGpuTuner method not found");
+            return;
+        }
         hookMethod(method, returnConstant(true));
     }
 }

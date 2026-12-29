@@ -48,7 +48,7 @@ public class PreventBatteryWitelist extends BaseHook {
         //     }
         // });
 
-        Method method = DexKit.findMember("FucSwitch", new IDexKit() {
+        Method method = DexKit.findMember("AddPowerSaveWhitelistApps", new IDexKit() {
             @Override
             public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
                 MethodData methodData = bridge.findMethod(FindMethod.create()
@@ -60,6 +60,10 @@ public class PreventBatteryWitelist extends BaseHook {
                 return methodData;
             }
         });
+        if (method == null) {
+            logW(TAG, lpparam.packageName, "addPowerSaveWhitelistApps method not found");
+            return;
+        }
         HookFactory.createMethodHook(method, new Consumer<>() {
             @Override
             public void accept(HookFactory hookFactory) {

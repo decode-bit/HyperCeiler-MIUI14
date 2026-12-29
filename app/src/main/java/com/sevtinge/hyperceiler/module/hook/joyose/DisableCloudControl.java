@@ -46,6 +46,10 @@ public class DisableCloudControl extends BaseHook {
                 return methodData;
             }
         });
+        if (method == null) {
+            logW(TAG, lpparam.packageName, "DisableCloudControl method not found");
+            return;
+        }
         hookMethod(method, returnConstant(null));
     }
 }

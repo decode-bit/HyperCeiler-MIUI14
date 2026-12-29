@@ -8,7 +8,7 @@ import java.lang.reflect.*
 object NoAutoTurnOnLocation : BaseHook() {
     override fun init() {
         val location by lazy {
-            DexKit.findMember<Method>("location") {
+            DexKit.findMember<Method?>("location") {
                 it.findMethod {
                     searchPackages("com.miui.mishare.connectivity")
                     matcher {
@@ -16,12 +16,12 @@ object NoAutoTurnOnLocation : BaseHook() {
                         modifiers = Modifier.STATIC
                         returnType = "boolean"
                     }
-                }.single()
+                }.singleOrNull()
             }
         }
 
-        location.createHook {
+        location?.createHook {
             returnConstant(true)
-        }
+        } ?: logW(TAG, lpparam.packageName, "setLocationEnabledForUser method not found")
     }
 }

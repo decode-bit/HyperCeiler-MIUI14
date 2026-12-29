@@ -43,6 +43,10 @@ public class DisableUploadAppListNew extends BaseHook {
                 return methodData;
             }
         });
+        if (method == null) {
+            logW(TAG, lpparam.packageName, "AntiDefraudAppManager upload method not found");
+            return;
+        }
         hookMethod(method, new replaceHookedMethod() {
             @Override
             protected Object replace(MethodHookParam param) throws Throwable {

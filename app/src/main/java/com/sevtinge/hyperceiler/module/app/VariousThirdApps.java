@@ -47,10 +47,13 @@ public class VariousThirdApps extends BaseModule {
 
     @Override
     public void handleLoadPackage() {
+        mPackageName = mLoadPackageParam.packageName;
+        if ("com.miui.rom".equals(mPackageName) || "android".equals(mPackageName)) {
+            return;
+        }
         if (mAppsUsingInputMethod.isEmpty()) {
             mAppsUsingInputMethod = getAppsUsingInputMethod(OtherTool.findContext(OtherTool.FlAG_ONLY_ANDROID));
         }
-        mPackageName = mLoadPackageParam.packageName;
         if (mPrefsMap.getBoolean("various_phrase_clipboardlist")) {
             if (isInputMethod(mPackageName)) {
                 initHook(new UnlockIme());
@@ -66,7 +69,9 @@ public class VariousThirdApps extends BaseModule {
         initHook(new ClearClipboard(), mPrefsMap.getBoolean("add_clipboard_clear") && isInputMethod(mPackageName));
 
         // 焦点歌词（音乐软件相关）
-        initHook(MusicHooks.INSTANCE, mPrefsMap.getBoolean("system_ui_statusbar_music_switch"));
+        if (mPrefsMap.getBoolean("system_ui_statusbar_music_switch")) {
+            initHook(MusicHooks.INSTANCE);
+        }
     }
 
     private List<String> getAppsUsingInputMethod(Context context) {
@@ -83,7 +88,11 @@ public class VariousThirdApps extends BaseModule {
             }
             return pkgName;
         } catch (Throwable e) {
-            XposedLogUtils.logE("getAppsUsingInputMethod", "have e: " + e);
+            if (e instanceof IllegalStateException) {
+                XposedLogUtils.logW("getAppsUsingInputMethod", "input_method service not ready yet: " + e);
+            } else {
+                XposedLogUtils.logE("getAppsUsingInputMethod", "have e: " + e);
+            }
             return new ArrayList<>();
         }
     }

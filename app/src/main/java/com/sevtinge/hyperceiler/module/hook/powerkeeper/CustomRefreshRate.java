@@ -34,20 +34,31 @@ import java.lang.reflect.Method;
 public class CustomRefreshRate extends BaseHook {
     @Override
     public void init() throws NoSuchMethodException {
-        Method method = DexKit.findMember("FucSwitch", new IDexKit() {
+        Method method = DexKit.findMember("CustomRefreshRateFucSwitch", new IDexKit() {
             @Override
             public BaseData dexkit(DexKitBridge bridge) throws ReflectiveOperationException {
                 MethodData methodData = bridge.findMethod(FindMethod.create()
                         .matcher(MethodMatcher.create()
                                 .usingStrings("custom_mode_switch", "fucSwitch")
-                                .returnType(boolean.class)
+                                .returnType(void.class)
                         )).singleOrNull();
+                if (methodData == null) {
+                    methodData = bridge.findMethod(FindMethod.create()
+                            .matcher(MethodMatcher.create()
+                                    .usingStrings("custom_mode_switch", "fucSwitch")
+                                    .returnType(boolean.class)
+                            )).singleOrNull();
+                }
                 return methodData;
             }
         });
+        if (method == null) {
+            logW(TAG, lpparam.packageName, "parseCustomModeSwitchFromDb method not found");
+            return;
+        }
         hookMethod(method, new MethodHook() {
             @Override
-            protected void before(MethodHookParam param) throws Throwable {
+            protected void after(MethodHookParam param) throws Throwable {
                 ObjectUtils.setObject(param.thisObject, "mIsCustomFpsSwitch", "true");
             }
         });

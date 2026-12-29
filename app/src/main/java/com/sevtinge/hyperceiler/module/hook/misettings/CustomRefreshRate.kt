@@ -27,26 +27,30 @@ import com.sevtinge.hyperceiler.module.base.dexkit.*
 import java.lang.reflect.*
 
 object CustomRefreshRate : BaseHook() {
-    private val resultMethod by lazy<Method> {
+    private val resultMethod by lazy<Method?> {
         DexKit.findMember("CustomRefreshRate") {
             it.findMethod {
                 matcher {
                     addEqString("btn_preferce_category")
                 }
-            }.single()
+            }.singleOrNull()
         }
     }
     override fun init() {
-        val resultClass = loadClass("com.xiaomi.misettings.display.RefreshRate.RefreshRateActivity")
+        val resultClass = findClassIfExists("com.xiaomi.misettings.display.RefreshRate.RefreshRateActivity")
+        if (resultClass == null) {
+            logW(TAG, lpparam.packageName, "RefreshRateActivity not found")
+            return
+        }
 
-        resultMethod.createHook {
+        resultMethod?.createHook {
             before {
                 it.args[0] = true
             }
-        }
+        } ?: logW(TAG, lpparam.packageName, "btn_preferce_category method not found")
 
-        resultClass.declaredFields.first { field ->
-            field.isFinal && field.isStatic
-        }.apply { isAccessible = true }.set(null, true)
+        resultClass.declaredFields.firstOrNull { field ->
+            field.isFinal && field.isStatic && (field.type == java.lang.Boolean::class.java || field.type == Boolean::class.javaPrimitiveType)
+        }?.apply { isAccessible = true }?.set(null, true)
     }
 }

@@ -31,68 +31,90 @@ import de.robv.android.xposed.XposedHelpers;
 public class GmsDozeFix extends BaseHook {
     @Override
     public void init() throws NoSuchMethodException {
-        findAndHookMethod("com.miui.powerkeeper.utils.GmsObserver", "isGmsControlEnabled", new MethodHook(){
-            @Override
-            protected void after(MethodHookParam param) throws Throwable {
-                param.setResult(false);
-            }
-        });
+        Class<?> gmsObserver = findClassIfExists("com.miui.powerkeeper.utils.GmsObserver");
+        if (gmsObserver != null) {
+            findAndHookMethod(gmsObserver, "isGmsControlEnabled", new MethodHook() {
+                @Override
+                protected void after(MethodHookParam param) {
+                    param.setResult(false);
+                }
+            });
+        }
 
         // from https://github.com/kooritea/fcmfix/blob/master/app/src/main/java/com/kooritea/fcmfix/xposed/PowerkeeperFix.java
         Class<?> MilletConfig = XposedHelpers.findClassIfExists("com.miui.powerkeeper.millet.MilletConfig", lpparam.classLoader);
-        XposedHelpers.setStaticBooleanField(MilletConfig, "isGlobal", true);
-
-        Class<?> Misc = XposedHelpers.findClassIfExists("com.miui.powerkeeper.provider.SimpleSettings.Misc", lpparam.classLoader);
-        findAndHookMethod(Misc, "getBoolean", 3, new MethodHook() {
-            @Override
-            protected void after(MethodHookParam methodHookParam) throws Throwable {
-                if ("gms_control".equals((String) methodHookParam.args[1])) {
-                    methodHookParam.setResult(false);
-                }
+        if (MilletConfig != null) {
+            try {
+                XposedHelpers.setStaticBooleanField(MilletConfig, "isGlobal", true);
+            } catch (Throwable t) {
+                logW(TAG, lpparam.packageName, "Failed to set MilletConfig.isGlobal: " + t);
             }
-        });
+        }
 
-        Class<?> MilletPolicy = XposedHelpers.findClassIfExists("com.miui.powerkeeper.millet.MilletPolicy", lpparam.classLoader);
-
-        MethodHook methodHook = new MethodHook() {
-            protected void before(MethodHook.MethodHookParam methodHookParam) throws Throwable {
-                Field[] declaredFields = null;
-                super.after(methodHookParam);
-                boolean mSystemBlackList = false;
-                boolean whiteApps = false;
-                boolean mDataWhiteList = false;
-
-                for (Field field : MilletPolicy.getDeclaredFields()) {
-                    if (field.getName().equals("mSystemBlackList")) {
-                        mSystemBlackList = true;
-                    } else if (field.getName().equals("whiteApps")) {
-                        whiteApps = true;
-                    } else if (field.getName().equals("mDataWhiteList")) {
-                        mDataWhiteList = true;
+        Class<?> Misc = XposedHelpers.findClassIfExists("com.miui.powerkeeper.provider.SimpleSettings$Misc", lpparam.classLoader);
+        if (Misc != null) {
+            MethodHook gmsControlHook = new MethodHook() {
+                @Override
+                protected void after(MethodHookParam methodHookParam) {
+                    if ("gms_control".equals(methodHookParam.args[1])) {
+                        methodHookParam.setResult(false);
                     }
                 }
-
-                if (mSystemBlackList) {
-                    List blackList = (List) XposedHelpers.getObjectField(methodHookParam.thisObject, "mSystemBlackList");
-                    blackList.remove("com.google.android.gms");
-                    XposedHelpers.setObjectField(methodHookParam.thisObject, "mSystemBlackList", blackList);
-                }
-                if (whiteApps) {
-                    List whiteAppList = (List) XposedHelpers.getObjectField(methodHookParam.thisObject, "whiteApps");
-                    whiteAppList.remove("com.google.android.gms");
-                    whiteAppList.remove("com.google.android.ext.services");
-                    XposedHelpers.setObjectField(methodHookParam.thisObject, "whiteApps", whiteAppList);
-                }
-                if (mDataWhiteList) {
-                    List dataWhiteList = (List) XposedHelpers.getObjectField(methodHookParam.thisObject, "mDataWhiteList");
-                    dataWhiteList.add("com.google.android.gms");
-
-                    XposedHelpers.setObjectField(methodHookParam.thisObject, "mDataWhiteList", dataWhiteList);
-                }
-
+            };
+            if (XposedHelpers.findMethodExactIfExists(Misc, "getBoolean", Context.class, String.class, boolean.class) != null) {
+                findAndHookMethod(Misc, "getBoolean", Context.class, String.class, boolean.class, gmsControlHook);
             }
-        };
-        XposedHelpers.findAndHookConstructor(MilletPolicy, new Object[]{Context.class, methodHook});
+            if (XposedHelpers.findMethodExactIfExists(Misc, "getBooleanForUser", Context.class, String.class, boolean.class, int.class) != null) {
+                findAndHookMethod(Misc, "getBooleanForUser", Context.class, String.class, boolean.class, int.class, gmsControlHook);
+            }
+        } else {
+            logW(TAG, lpparam.packageName, "SimpleSettings$Misc not found");
+        }
 
+        Class<?> MilletPolicy = XposedHelpers.findClassIfExists("com.miui.powerkeeper.millet.MilletPolicy", lpparam.classLoader);
+        if (MilletPolicy != null) {
+            boolean hasSystemBlackList = false;
+            boolean hasWhiteApps = false;
+            boolean hasDataWhiteList = false;
+            for (Field field : MilletPolicy.getDeclaredFields()) {
+                if (field.getName().equals("mSystemBlackList")) {
+                    hasSystemBlackList = true;
+                } else if (field.getName().equals("whiteApps")) {
+                    hasWhiteApps = true;
+                } else if (field.getName().equals("mDataWhiteList")) {
+                    hasDataWhiteList = true;
+                }
+            }
+            final boolean fSystemBlackList = hasSystemBlackList;
+            final boolean fWhiteApps = hasWhiteApps;
+            final boolean fDataWhiteList = hasDataWhiteList;
+
+            MethodHook methodHook = new MethodHook() {
+                @Override
+                @SuppressWarnings("unchecked")
+                protected void before(MethodHook.MethodHookParam methodHookParam) {
+                    if (fSystemBlackList) {
+                        List<String> blackList = (List<String>) XposedHelpers.getObjectField(methodHookParam.thisObject, "mSystemBlackList");
+                        if (blackList != null) {
+                            blackList.remove("com.google.android.gms");
+                        }
+                    }
+                    if (fWhiteApps) {
+                        List<String> whiteAppList = (List<String>) XposedHelpers.getObjectField(methodHookParam.thisObject, "whiteApps");
+                        if (whiteAppList != null) {
+                            whiteAppList.remove("com.google.android.gms");
+                            whiteAppList.remove("com.google.android.ext.services");
+                        }
+                    }
+                    if (fDataWhiteList) {
+                        List<String> dataWhiteList = (List<String>) XposedHelpers.getObjectField(methodHookParam.thisObject, "mDataWhiteList");
+                        if (dataWhiteList != null && !dataWhiteList.contains("com.google.android.gms")) {
+                            dataWhiteList.add("com.google.android.gms");
+                        }
+                    }
+                }
+            };
+            XposedHelpers.findAndHookConstructor(MilletPolicy, Context.class, methodHook);
+        }
     }
 }

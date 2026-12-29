@@ -25,7 +25,12 @@ import com.sevtinge.hyperceiler.module.base.BaseHook;
 public class AutoStart extends BaseHook {
     @Override
     public void init() throws NoSuchMethodException {
-        findAndHookMethod("com.miui.privacy.autostart.AutoRevokePermissionManager",
+        Class<?> cls = findClassIfExists("com.miui.privacy.autostart.AutoRevokePermissionManager");
+        if (cls == null) {
+            logW(TAG, lpparam.packageName, "AutoRevokePermissionManager not found in current AuthManager version");
+            return;
+        }
+        findAndHookMethod(cls,
                 "lambda$startScheduleASCheck$1",
                 Context.class, boolean.class,
                 new MethodHook() {
