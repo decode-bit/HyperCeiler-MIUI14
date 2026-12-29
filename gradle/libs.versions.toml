@@ -20,7 +20,7 @@ gson = "2.11.0"
 dexkit = "2.0.3"
 ezxhelper = "2.2.0"
 hiddenapibypass = "4.3"
-hooktool = "v.1.1.6.2"
+hooktool = "0ed041d1a1" # exact commit of tag v.1.1.6.2 (JitPack tag URL 404s)
 lyricGetterApi = "6.0.0"
 mmkv = "2.0.2"
 
