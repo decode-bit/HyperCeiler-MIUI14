@@ -42,20 +42,24 @@ public class MoreNotificationSettings extends BaseHook {
         mChannelNotificationSettings = findClassIfExists("com.android.settings.notification.ChannelNotificationSettings");
 
 
-        hookAllMethods(mBaseNotificationSettings, "setPrefVisible", new MethodHook() {
-            @Override
-            protected void before(MethodHookParam param) throws Throwable {
-                Object pref = param.args[0];
-                if (pref != null) {
-                    String prefKey = (String) XposedHelpers.callMethod(pref, "getKey");
-                    if ("importance".equals(prefKey) || "badge".equals(prefKey) || "allow_keyguard".equals(prefKey)) {
-                        param.args[1] = true;
+        if (mBaseNotificationSettings != null) {
+            hookAllMethods(mBaseNotificationSettings, "setPrefVisible", new MethodHook() {
+                @Override
+                protected void before(MethodHookParam param) throws Throwable {
+                    Object pref = param.args[0];
+                    if (pref != null) {
+                        String prefKey = (String) XposedHelpers.callMethod(pref, "getKey");
+                        if ("importance".equals(prefKey) || "badge".equals(prefKey) || "allow_keyguard".equals(prefKey)) {
+                            param.args[1] = true;
+                        }
                     }
                 }
-            }
-        });
+            });
+        }
 
-        hookAllMethods("com.android.systemui.statusbar.notification.row.MiuiNotificationMenuRow", "onClickInfoItem", new MethodHook() {
+        Class<?> menuRowCls = findClassIfExists("com.android.systemui.statusbar.notification.row.MiuiNotificationMenuRow");
+        if (menuRowCls != null) {
+            hookAllMethods(menuRowCls, "onClickInfoItem", new MethodHook() {
             @Override
             protected void before(MethodHookParam param) throws Throwable {
                 Context mContext = (Context)param.args[0];
@@ -91,9 +95,11 @@ public class MoreNotificationSettings extends BaseHook {
                     logE(TAG, lpparam.packageName, "onClickInfoItem hook error", ignore);
                 }
             }
-        });
+            });
+        }
 
-        findAndHookMethod(mChannelNotificationSettings, "setupChannelDefaultPrefs", new MethodHook() {
+        if (mChannelNotificationSettings != null) {
+            findAndHookMethod(mChannelNotificationSettings, "setupChannelDefaultPrefs", new MethodHook() {
             @Override
             protected void after(MethodHookParam param) throws Throwable {
                 Object pref = XposedHelpers.callMethod(param.thisObject, "findPreference", "importance");
@@ -131,6 +137,7 @@ public class MoreNotificationSettings extends BaseHook {
                     XposedHelpers.callMethod(pref, "setOnPreferenceChangeListener", mImportanceListener);
                 }
             }
-        });
+            });
+        }
     }
 }

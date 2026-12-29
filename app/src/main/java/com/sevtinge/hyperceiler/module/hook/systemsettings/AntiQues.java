@@ -28,56 +28,57 @@ import com.sevtinge.hyperceiler.module.base.BaseHook;
 public class AntiQues extends BaseHook {
     @Override
     public void init() throws NoSuchMethodException {
-        findAndHookMethod("com.android.settings.MiuiDeviceNameEditFragment", "onSave", new MethodHook(){
+        Class<?> miuiBuild = findClassIfExists("miui.os.Build");
+        MethodHook intlGuardHook = new MethodHook() {
             @Override
-            protected void before(MethodHookParam param) throws Throwable {
-                boolean originalValue = getStaticBooleanField(findClassIfExists("miui.os.Build"), "IS_INTERNATIONAL_BUILD");
-                setStaticBooleanField(findClassIfExists("miui.os.Build"), "IS_INTERNATIONAL_BUILD", true);
+            protected void before(MethodHookParam param) {
+                if (miuiBuild == null) return;
+                boolean originalValue = getStaticBooleanField(miuiBuild, "IS_INTERNATIONAL_BUILD");
+                setStaticBooleanField(miuiBuild, "IS_INTERNATIONAL_BUILD", true);
                 param.setObjectExtra("originalValue", originalValue);
             }
+
             @Override
-            protected void after(MethodHookParam param) throws Throwable {
-                boolean originalValue = (boolean) param.getObjectExtra("originalValue");
-                setStaticBooleanField(findClassIfExists("miui.os.Build"), "IS_INTERNATIONAL_BUILD", originalValue);
+            protected void after(MethodHookParam param) {
+                if (miuiBuild == null) return;
+                Object orig = param.getObjectExtra("originalValue");
+                if (orig instanceof Boolean) {
+                    setStaticBooleanField(miuiBuild, "IS_INTERNATIONAL_BUILD", (boolean) orig);
+                }
             }
-        });
-        findAndHookMethod("com.android.settings.wifi.EditTetherFragment", "onSave", new MethodHook(){
-            @Override
-            protected void before(MethodHookParam param) throws Throwable {
-                boolean originalValue = getStaticBooleanField(findClassIfExists("miui.os.Build"), "IS_INTERNATIONAL_BUILD");
-                setStaticBooleanField(findClassIfExists("miui.os.Build"), "IS_INTERNATIONAL_BUILD", true);
-                param.setObjectExtra("originalValue", originalValue);
+        };
+
+        Class<?> devNameFrag = findClassIfExists("com.android.settings.MiuiDeviceNameEditFragment");
+        if (devNameFrag != null && de.robv.android.xposed.XposedHelpers.findMethodExactIfExists(devNameFrag, "onSave") != null) {
+            findAndHookMethod(devNameFrag, "onSave", intlGuardHook);
+        }
+        Class<?> editTetherFrag = findClassIfExists("com.android.settings.wifi.EditTetherFragment");
+        if (editTetherFrag != null && de.robv.android.xposed.XposedHelpers.findMethodExactIfExists(editTetherFrag, "onSave") != null) {
+            findAndHookMethod(editTetherFrag, "onSave", intlGuardHook);
+        }
+        Class<?> checkMgr = findClassIfExists("com.android.settings.DeviceNameCheckManager");
+        if (checkMgr != null && de.robv.android.xposed.XposedHelpers.findMethodExactIfExists(
+                checkMgr, "getDeviceNameCheckResult", Context.class, String.class, int.class, "com.android.settings.DeviceNameCheckManager$GetResultSuccessCallback") != null) {
+            findAndHookMethod(checkMgr, "getDeviceNameCheckResult", Context.class, String.class, int.class, "com.android.settings.DeviceNameCheckManager$GetResultSuccessCallback", intlGuardHook);
+        }
+        Class<?> btUtils = findClassIfExists("com.android.settings.bluetooth.MiuiBTUtils");
+        if (btUtils != null) {
+            if (de.robv.android.xposed.XposedHelpers.findMethodExactIfExists(btUtils, "isSupportNameComplianceCheck", Context.class) != null) {
+                findAndHookMethod(btUtils, "isSupportNameComplianceCheck", Context.class, new MethodHook() {
+                    @Override
+                    protected void before(MethodHookParam param) {
+                        param.setResult(false);
+                    }
+                });
             }
-            @Override
-            protected void after(MethodHookParam param) throws Throwable {
-                boolean originalValue = (boolean) param.getObjectExtra("originalValue");
-                setStaticBooleanField(findClassIfExists("miui.os.Build"), "IS_INTERNATIONAL_BUILD", originalValue);
+            if (de.robv.android.xposed.XposedHelpers.findMethodExactIfExists(btUtils, "isInternationalBuild") != null) {
+                findAndHookMethod(btUtils, "isInternationalBuild", new MethodHook() {
+                    @Override
+                    protected void before(MethodHookParam param) {
+                        param.setResult(true);
+                    }
+                });
             }
-        });
-        findAndHookMethod("com.android.settings.DeviceNameCheckManager", "getDeviceNameCheckResult", Context.class, String.class, int.class, "com.android.settings.DeviceNameCheckManager$GetResultSuccessCallback", new MethodHook(){
-            @Override
-            protected void before(MethodHookParam param) throws Throwable {
-                boolean originalValue = getStaticBooleanField(findClassIfExists("miui.os.Build"), "IS_INTERNATIONAL_BUILD");
-                setStaticBooleanField(findClassIfExists("miui.os.Build"), "IS_INTERNATIONAL_BUILD", true);
-                param.setObjectExtra("originalValue", originalValue);
-            }
-            @Override
-            protected void after(MethodHookParam param) throws Throwable {
-                boolean originalValue = (boolean) param.getObjectExtra("originalValue");
-                setStaticBooleanField(findClassIfExists("miui.os.Build"), "IS_INTERNATIONAL_BUILD", originalValue);
-            }
-        });
-        findAndHookMethod("com.android.settings.bluetooth.MiuiBTUtils", "isSupportNameComplianceCheck", Context.class, new MethodHook(){
-            @Override
-            protected void before(MethodHookParam param) throws Throwable {
-                param.setResult(false);
-            }
-        });
-        findAndHookMethod("com.android.settings.bluetooth.MiuiBTUtils", "isInternationalBuild", new MethodHook(){
-            @Override
-            protected void before(MethodHookParam param) throws Throwable {
-                param.setResult(true);
-            }
-        });
+        }
     }
 }

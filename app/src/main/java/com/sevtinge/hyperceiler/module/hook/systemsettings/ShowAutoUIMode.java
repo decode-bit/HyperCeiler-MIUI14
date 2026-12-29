@@ -24,7 +24,12 @@ import com.sevtinge.hyperceiler.utils.PropUtils;
 public class ShowAutoUIMode extends BaseHook {
     @Override
     public void init() throws NoSuchMethodException {
-        findAndHookMethod("com.android.settings.utils.SettingsFeatures",
+        Class<?> cls = findClassIfExists("com.android.settings.utils.SettingsFeatures");
+        if (cls == null || de.robv.android.xposed.XposedHelpers.findMethodExactIfExists(cls, "shouldShowAutoUIModeSetting") == null) {
+            logW(TAG, lpparam.packageName, "SettingsFeatures.shouldShowAutoUIModeSetting not found in current Settings version");
+            return;
+        }
+        findAndHookMethod(cls,
                 "shouldShowAutoUIModeSetting", new MethodHook() {
                     @Override
                     protected void before(MethodHookParam param) {

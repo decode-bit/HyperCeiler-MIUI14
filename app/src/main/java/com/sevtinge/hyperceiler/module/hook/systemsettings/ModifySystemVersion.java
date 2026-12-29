@@ -23,9 +23,14 @@ import com.sevtinge.hyperceiler.module.base.BaseHook;
 public class ModifySystemVersion extends BaseHook {
     @Override
     public void init() {
-        findAndHookMethod("com.android.settings.device.MiuiAboutPhoneUtils", "getOsVersionCode", new MethodHook(){
+        Class<?> cls = findClassIfExists("com.android.settings.device.MiuiAboutPhoneUtils");
+        if (cls == null || de.robv.android.xposed.XposedHelpers.findMethodExactIfExists(cls, "getOsVersionCode") == null) {
+            logW(TAG, lpparam.packageName, "MiuiAboutPhoneUtils.getOsVersionCode not found (HyperOS-only hook)");
+            return;
+        }
+        findAndHookMethod(cls, "getOsVersionCode", new MethodHook() {
             @Override
-            protected void before(MethodHookParam param) throws Throwable {
+            protected void before(MethodHookParam param) {
                 param.setResult(mPrefsMap.getString("various_updater_miui_version", "1.0.0.0"));
             }
         });

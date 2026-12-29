@@ -34,8 +34,8 @@ class EnableFoldArea : BaseHook() {
 
         SettingsFeaturesClass.methodFinder()
             .filterByName("isSupportFoldScreenSettings")
-            .single().createHook {
+            .firstOrNull()?.createHook {
                 returnConstant(true)
-            }
+            } ?: logW(TAG, lpparam.packageName, "SettingsFeatures.isSupportFoldScreenSettings not found in current Settings version")
     }
 }
