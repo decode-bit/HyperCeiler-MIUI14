@@ -49,7 +49,7 @@ public class MoreNotificationSettings extends BaseHook {
                     Object pref = param.args[0];
                     if (pref != null) {
                         String prefKey = (String) XposedHelpers.callMethod(pref, "getKey");
-                        if ("importance".equals(prefKey) || "badge".equals(prefKey) || "allow_keyguard".equals(prefKey)) {
+                        if ("importance".equals(prefKey) || "badge".equals(prefKey) || "setting_badge".equals(prefKey) || "allow_keyguard".equals(prefKey)) {
                             param.args[1] = true;
                         }
                     }

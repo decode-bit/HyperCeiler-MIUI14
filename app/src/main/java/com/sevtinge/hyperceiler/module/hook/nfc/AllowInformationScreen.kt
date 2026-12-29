@@ -18,19 +18,44 @@
 */
 package com.sevtinge.hyperceiler.module.hook.nfc
 
-import com.github.kyuubiran.ezxhelper.ClassUtils.loadClass
-import com.github.kyuubiran.ezxhelper.HookFactory.`-Static`.createHook
+import com.github.kyuubiran.ezxhelper.ClassUtils.loadClassOrNull
+import com.github.kyuubiran.ezxhelper.HookFactory.`-Static`.createAfterHook
+import com.github.kyuubiran.ezxhelper.HookFactory.`-Static`.createBeforeHook
 import com.github.kyuubiran.ezxhelper.finders.MethodFinder.`-Static`.methodFinder
 import com.sevtinge.hyperceiler.module.base.BaseHook
 
 class AllowInformationScreen : BaseHook() {
+    companion object {
+        private const val SCREEN_STATE_OFF_UNLOCKED = 1
+        private const val SCREEN_STATE_OFF_LOCKED = 2
+        private const val SCREEN_STATE_ON_LOCKED = 4
+        private const val SCREEN_STATE_ON_UNLOCKED = 8
+    }
+
+    private fun shouldRewriteScreenState(state: Int): Boolean {
+        return state == SCREEN_STATE_OFF_UNLOCKED ||
+            state == SCREEN_STATE_OFF_LOCKED ||
+            state == SCREEN_STATE_ON_LOCKED
+    }
+
     override fun init() {
-        loadClass("com.android.nfc.NfcService").methodFinder().filterByName("sendMessage").first().createHook {
-            before {
-                if (it.args[1] == 2 || it.args[1] == 4) {
-                    it.args[1] = 8
+        findClassIfExists("com.android.nfc.ScreenStateHelper")?.let { helperCls ->
+            helperCls.methodFinder().filterByName("checkScreenState")
+                .filter { returnType == Int::class.javaPrimitiveType }
+                .forEach { method ->
+                    method.createAfterHook { param ->
+                        val state = param.result as? Int ?: return@createAfterHook
+                        if (shouldRewriteScreenState(state)) {
+                            param.result = SCREEN_STATE_ON_UNLOCKED
+                        }
+                    }
+                }
+        }
+        loadClassOrNull("com.android.nfc.NfcService")?.methodFinder()
+            ?.filterByName("sendMessage")?.firstOrNull()?.createBeforeHook {
+                if (it.args.size > 1 && (it.args[1] == SCREEN_STATE_OFF_LOCKED || it.args[1] == SCREEN_STATE_ON_LOCKED)) {
+                    it.args[1] = SCREEN_STATE_ON_UNLOCKED
                 }
             }
-        }
     }
 }

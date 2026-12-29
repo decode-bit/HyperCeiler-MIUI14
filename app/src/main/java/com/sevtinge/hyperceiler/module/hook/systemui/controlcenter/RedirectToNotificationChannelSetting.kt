@@ -65,18 +65,20 @@ object RedirectToNotificationChannelSetting : BaseHook() {
                         val mIcon = getObjectOrNullAs<ImageView>(mInfoItem, "mIcon") ?: return@after
                         mIcon.setOnClickListener {
                             startChannelNotificationSettings(mSbn)
-                            val modalController = invokeStaticMethodBestMatch(
-                                clazzDependency, "get", null, clazzModalController
-                            ) ?: return@setOnClickListener
-                            invokeMethodBestMatch(
-                                modalController, "animExitModal", null, 50L, true, "MORE", false
-                            )
-                            val commandQueue = invokeStaticMethodBestMatch(
-                                clazzDependency, "get", null, clazzCommandQueue
-                            ) ?: return@setOnClickListener
-                            invokeMethodBestMatch(
-                                commandQueue, "animateCollapsePanels", null, 0, false
-                            )
+                            runCatching {
+                                val modalController = invokeStaticMethodBestMatch(
+                                    clazzDependency, "get", null, clazzModalController
+                                ) ?: return@runCatching
+                                invokeMethodBestMatch(
+                                    modalController, "animExitModal", null, 50L, true, "MORE", false
+                                )
+                                val commandQueue = invokeStaticMethodBestMatch(
+                                    clazzDependency, "get", null, clazzCommandQueue
+                                ) ?: return@runCatching
+                                invokeMethodBestMatch(
+                                    commandQueue, "animateCollapsePanels", null, 0, false
+                                )
+                            }
                         }
                     }
                 }
@@ -96,7 +98,8 @@ object RedirectToNotificationChannelSetting : BaseHook() {
         loadClass("com.android.systemui.statusbar.notification.NotificationSettingsHelper").methodFinder()
             .filterByName("startAppNotificationSettings").firstOrNull()?.createHook {
                 before { param ->
-                    startChannelNotificationSettings(statusBarNotification!!)
+                    val sbn = statusBarNotification ?: return@before
+                    startChannelNotificationSettings(sbn)
                     param.result = null
                 }
             }

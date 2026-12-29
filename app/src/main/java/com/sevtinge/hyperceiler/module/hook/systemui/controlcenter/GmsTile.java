@@ -141,7 +141,7 @@ public class GmsTile extends TileUtils {
         Context mContext = (Context) XposedHelpers.getObjectField(param.thisObject, "mContext");
         PackageManager packageManager = mContext.getPackageManager();
         int End = packageManager.getApplicationEnabledSetting(CheckGms);
-        isEnable = End == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+        isEnable = End == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || End == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT;
         ArrayMap<String, Integer> tileResMap = new ArrayMap<>();
         tileResMap.put("custom_GMS_Enable", isEnable ? 1 : 0);
         tileResMap.put("custom_GMS_ON", R.drawable.ic_control_center_gms_toggle_on);

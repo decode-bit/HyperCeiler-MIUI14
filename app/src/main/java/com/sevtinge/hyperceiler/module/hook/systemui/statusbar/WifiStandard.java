@@ -33,20 +33,23 @@ public class WifiStandard extends BaseHook {
 
         mWifiView = findClassIfExists("com.android.systemui.statusbar.StatusBarWifiView");
         mWifiIconState = findClassIfExists("com.android.systemui.statusbar.phone.StatusBarSignalPolicy$WifiIconState");
-
+        if (mWifiView == null || mWifiIconState == null) return;
 
         findAndHookMethod(mWifiView, "applyWifiState", mWifiIconState, new MethodHook() {
             @Override
             protected void before(MethodHookParam param) throws Throwable {
-                Object mWifiIconState = param.args[0];
-                int mWifiStandard = XposedHelpers.getIntField(mWifiIconState, "wifiStandard");
-                if (mWifiIconState != null) {
+                Object wifiIconState = param.args != null && param.args.length > 0 ? param.args[0] : null;
+                if (wifiIconState == null) return;
+                try {
+                    int mWifiStandard = XposedHelpers.getIntField(wifiIconState, "wifiStandard");
                     int opt = mPrefsMap.getStringAsInt("system_ui_status_bar_icon_wifi_standard", 0);
                     if (opt == 1) {
-                        XposedHelpers.setBooleanField(mWifiIconState, "showWifiStandard", mWifiStandard != 0);
+                        XposedHelpers.setBooleanField(wifiIconState, "showWifiStandard", mWifiStandard != 0);
                     } else if (opt == 2) {
-                        XposedHelpers.setBooleanField(mWifiIconState, "showWifiStandard", false);
+                        XposedHelpers.setBooleanField(wifiIconState, "showWifiStandard", false);
                     }
+                } catch (Throwable t) {
+                    logW(TAG, "WifiStandard applyWifiState failed", t);
                 }
             }
         });

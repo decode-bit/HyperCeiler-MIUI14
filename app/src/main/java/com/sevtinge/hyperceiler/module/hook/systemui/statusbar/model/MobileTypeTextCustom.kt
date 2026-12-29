@@ -18,27 +18,39 @@
 */
 package com.sevtinge.hyperceiler.module.hook.systemui.statusbar.model
 
-import com.github.kyuubiran.ezxhelper.ClassUtils.loadClass
-import com.github.kyuubiran.ezxhelper.HookFactory.`-Static`.createHook
+import com.github.kyuubiran.ezxhelper.ClassUtils.loadClassOrNull
+import com.github.kyuubiran.ezxhelper.HookFactory.`-Static`.createHooks
 import com.github.kyuubiran.ezxhelper.finders.MethodFinder.`-Static`.methodFinder
 import com.sevtinge.hyperceiler.module.base.*
 import com.sevtinge.hyperceiler.utils.devicesdk.*
 
 object MobileTypeTextCustom : BaseHook() {
     override fun init() {
-        if (isMoreAndroidVersion(35)) {
-            loadClass("com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MiuiMobileIconInteractorImpl")
+        val targetCls = if (isMoreAndroidVersion(35)) {
+            loadClassOrNull("com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MiuiMobileIconInteractorImpl")
         } else {
-            loadClass("com.android.systemui.statusbar.connectivity.MobileSignalController")
-        }.methodFinder()
+            loadClassOrNull("com.android.systemui.statusbar.connectivity.MobileSignalController")
+        } ?: return
+
+        val methods = targetCls.methodFinder()
             .filterByName("getMobileTypeName")
-            .filterByParamTypes {
-                it[0] == Int::class.java
-            }.single().createHook {
-                after {
-                    it.result =
-                        mPrefsMap.getString("system_ui_status_bar_mobile_type_custom", "ERR")
+            .filter {
+                returnType == String::class.java &&
+                    parameterCount > 0 &&
+                    parameterTypes[0] == Int::class.javaPrimitiveType
+            }
+            .toList()
+        if (methods.isEmpty()) {
+            logW(TAG, lpparam.packageName, "getMobileTypeName not found in ${targetCls.name}")
+            return
+        }
+        methods.createHooks {
+            after {
+                val customText = mPrefsMap.getString("system_ui_status_bar_mobile_type_custom", "")
+                if (customText.isNotEmpty()) {
+                    it.result = customText
                 }
             }
+        }
     }
 }

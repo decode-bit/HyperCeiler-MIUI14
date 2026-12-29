@@ -20,13 +20,10 @@ package com.sevtinge.hyperceiler.ui.fragment.app.framework;
 
 import static com.sevtinge.hyperceiler.utils.devicesdk.SystemSDKKt.isMoreHyperOSVersion;
 
-import android.provider.Settings;
-import android.view.View;
-
 import com.sevtinge.hyperceiler.R;
-import com.sevtinge.hyperceiler.ui.activity.base.BaseSettingsActivity;
-import com.sevtinge.hyperceiler.ui.fragment.base.SettingsPreferenceFragment;
 import com.sevtinge.hyperceiler.ui.fragment.dashboard.DashboardFragment;
+import com.sevtinge.hyperceiler.utils.log.AndroidLogUtils;
+import com.sevtinge.hyperceiler.utils.shell.ShellUtils;
 
 import fan.preference.DropDownPreference;
 import androidx.preference.SwitchPreference;
@@ -51,9 +48,16 @@ public class VolumeSettings extends DashboardFragment {
         mVolumeSeparateControl.setVisible(!isMoreHyperOSVersion(1f));
         mVolumeSeparateSlider.setVisible(!isMoreHyperOSVersion(1f));
 
-        mDefaultVolumeStream.setOnPreferenceChangeListener((preference, o) -> {
-            Settings.Secure.putInt(getContext().getContentResolver(), "system_framework_default_volume_stream", Integer.parseInt((String) o));
-            return true;
-        });
+        if (mDefaultVolumeStream != null) {
+            mDefaultVolumeStream.setOnPreferenceChangeListener((preference, o) -> {
+                try {
+                    String command = "settings put secure system_framework_default_volume_stream " + Integer.parseInt((String) o);
+                    ShellUtils.execCommand(command, true);
+                } catch (Throwable e) {
+                    AndroidLogUtils.logE("VolumeSettings", "Throwable: " + e.getMessage());
+                }
+                return true;
+            });
+        }
     }
 }

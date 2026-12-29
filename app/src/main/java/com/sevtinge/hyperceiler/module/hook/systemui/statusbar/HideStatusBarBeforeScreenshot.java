@@ -28,8 +28,20 @@ import android.view.View;
 
 import com.sevtinge.hyperceiler.module.base.BaseHook;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+
 public class HideStatusBarBeforeScreenshot extends BaseHook {
     public static final String collapsedStatusBar = "com.android.systemui.statusbar.phone.MiuiCollapsedStatusBarFragment";
+
+    private static final Object STATE_LOCK = new Object();
+    private static final Map<View, Integer> HIDDEN_STATUS_BARS = new WeakHashMap<>();
+    private static final Set<View> REGISTERED_VIEWS =
+            Collections.newSetFromMap(new WeakHashMap<>());
 
     @Override
     public void init() {
@@ -41,7 +53,6 @@ public class HideStatusBarBeforeScreenshot extends BaseHook {
                     @Override
                     protected void after(MethodHookParam param) {
                         View view = (View) param.args[0];
-                        // logE(TAG, "1: " + param.args[0]);
                         setCollapsedStatusBar(view);
                     }
                 }
@@ -55,7 +66,6 @@ public class HideStatusBarBeforeScreenshot extends BaseHook {
                         @Override
                         protected void after(MethodHookParam param) {
                             View view = (View) param.args[0];
-                            // logE(TAG, "2: " + param.args[0]);
                             setCollapsedStatusBar(view);
                         }
                     }
@@ -68,16 +78,52 @@ public class HideStatusBarBeforeScreenshot extends BaseHook {
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     public void setCollapsedStatusBar(View view) {
+        if (view == null || view.getContext() == null) return;
+        synchronized (STATE_LOCK) {
+            if (!REGISTERED_VIEWS.add(view)) {
+                return;
+            }
+        }
         BroadcastReceiver br = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
-                if ("miui.intent.TAKE_SCREENSHOT".equals(intent.getAction())) {
-                    boolean finished = intent.getBooleanExtra("IsFinished", true);
-                    // logE(TAG, "1: " + finished);
-                    view.setVisibility(finished ? View.VISIBLE : View.INVISIBLE);
+                if (!"miui.intent.TAKE_SCREENSHOT".equals(intent.getAction())) return;
+                boolean finished = intent.getBooleanExtra("IsFinished", true);
+                if (finished) {
+                    restoreAllHiddenViews();
+                } else {
+                    hideView(view);
                 }
             }
         };
         view.getContext().registerReceiver(br, new IntentFilter("miui.intent.TAKE_SCREENSHOT"));
+    }
+
+    private static void hideView(View view) {
+        synchronized (STATE_LOCK) {
+            if (HIDDEN_STATUS_BARS.containsKey(view)) return;
+            int prev = view.getVisibility();
+            if (prev == View.INVISIBLE || prev == View.GONE) {
+                HIDDEN_STATUS_BARS.put(view, View.VISIBLE);
+            } else {
+                HIDDEN_STATUS_BARS.put(view, prev);
+            }
+        }
+        view.setVisibility(View.INVISIBLE);
+    }
+
+    private static void restoreAllHiddenViews() {
+        List<Map.Entry<View, Integer>> snapshot;
+        synchronized (STATE_LOCK) {
+            if (HIDDEN_STATUS_BARS.isEmpty()) return;
+            snapshot = new ArrayList<>(HIDDEN_STATUS_BARS.entrySet());
+            HIDDEN_STATUS_BARS.clear();
+        }
+        for (Map.Entry<View, Integer> entry : snapshot) {
+            View v = entry.getKey();
+            if (v != null) {
+                v.setVisibility(entry.getValue());
+            }
+        }
     }
 }
