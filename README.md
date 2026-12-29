@@ -2,123 +2,78 @@
 
 <img src="/imgs/icon.png" width="160" height="160" style="display: block; margin: 0 auto;" alt="icon">
 
-# HyperCeiler
+# HyperCeiler-MIUI14
 
-### Make HyperOS/MIUI Great Again!
+### HyperCeiler 的 MIUI 14.0.23（Android 13）适配版
 
-简体中文&nbsp;&nbsp;|&nbsp;&nbsp;[English](/README_en-US.md)&nbsp;&nbsp;|&nbsp;&nbsp;[Português (Brasil)](/README_pt-BR.md)
+简体中文&nbsp;&nbsp;|&nbsp;&nbsp;[English](/README_en-US.md)
 
 </div>
 
-## 当前支持的版本
+基于 [ReChronoRain/HyperCeiler](https://github.com/ReChronoRain/HyperCeiler) 的 `a13_eol` 分支（基线 `9bf481f5a`）维护，面向 **MIUI 14.0.23（Android 13）** 及设备上的新旧混合系统应用版本完成全量适配，并保留高版本双版本兼容分支。
 
-Android 13-15 的 MIUI 和 HyperOS
+## 适配系统
 
-> 注：Android 13 已基本停止维护，仅提供临时支持，不再接受反馈
+| 项目 | 版本 |
+|:---|:---|
+| 机型 | Redmi Note 12 Turbo（`marble` / `23049RAD8C`） |
+| 系统 | MIUI 14.0.23（`14.0.23.0.TMRCNXM` / Android 13 / SDK 33） |
+| 分支 | `a13_eol` |
 
-## 使用前说明
+## 适配软件版本
 
-请在 [LSPosed](https://github.com/LSPosed/LSPosed/releases) 中启用 HyperCeiler， 然后在 HyperCeiler 应用内启用对应的功能，重启作用域 (需要 Root 权限)；
+| 应用名 | 包名 | 适配版本 |
+|:---|:---|:---|
+| 系统框架 | `android` (`system`) | Android 13 (`33`) / MIUI 14.0.23 |
+| 系统界面 | `com.android.systemui` | `20220714.0` (`202207140`) |
+| 控制中心插件 | `miui.systemui.plugin` | `14.0.0.93.0` (`140009300`) |
+| 手机管家 | `com.miui.securitycenter` | `10.5.2-260718.0.1` (`40001052`) |
+| 设置 | `com.android.settings` | `13` (`33`) |
+| NetworkBoost | `com.xiaomi.NetworkBoost` | `13` (`33`) |
+| 电量与性能 | `com.miui.powerkeeper` | `4.2.00` (`40200`) |
+| 系统服务组件 | `com.miui.securityadd` | `9.11.40-230328.0.1` (`91140`) |
+| 应用商店 | `com.xiaomi.market` | `4.54.1` (`40005121`) |
+| 小爱翻译 | `com.xiaomi.aiasst.vision` | `5.2.0.0` (`500002000`) |
+| 相册 | `com.miui.gallery` | `3.5.7.10` (`403690`) |
+| 截屏 | `com.miui.screenshot` | `RELEASE-1.4.34-12151541` (`10400034`) |
+| 小米互传 | `com.miui.mishare.connectivity` | `2.16.0` (`21600`) |
+| 小米智能卡 | `com.miui.tsmclient` | `25.06.13.1.f` (`1755`) |
+| 短信 | `com.android.mms` | `14.0.0.16` (`14000016`) |
+| 备份 | `com.miui.backup` | `6.4.0.4` (`6403`) |
+| 系统安全组件 | `com.miui.guardprovider` | `1.5.0-20221228.0` (`152`) |
+| Joyose | `com.xiaomi.joyose` | `2.2.74` (`274`) |
+| 小米设置 | `com.xiaomi.misettings` | `2.9.9.42` (`230222013`) |
+| 小米云服务 | `com.miui.cloudservice` | `1.12.0.0.60` (`112000060`) |
+| 权限管理服务 | `com.lbe.security.miui` | `1.8.3` (`183`) |
+| 电话 | `com.android.incallui` | `1.0.34` (`202`) |
+| 电话服务 | `com.android.phone` | `13` (`33`) |
+| NFC 服务 | `com.android.nfc` | `13` (`33`) |
+| 外部存储设备 | `com.android.externalstorage` | `13` (`33`) |
+| HTML 查看器 | `com.android.htmlviewer` | `13` (`33`) |
 
-本模块<b>不支持</b> `修改较多的第三方 MIUI/Xiaomi HyperOS ROM`、`修改较多的系统软件`，以及`部分国际 MIUI/Xiaomi HyperOS ROM`；
+> 无需勾选 `com.miui.rom`（纯资源包，无代码）与 `com.xiaomi.mirror`（未恢复 `UnlockMiuiPlus`）。其余未列出的应用未在本次真机适配范围内。
 
-目前 HyperCeiler 是基于 Android 15 的 Xiaomi HyperOS 2.0 的手机端设备进行适配，覆盖不是很完整，需要不断测试和改进
+## 相比上游的主要改动
 
-提交反馈前请注意是否已有相同反馈，避免给开发者造成困扰。花相同精力看相同反馈是一件很浪费时间的事情
+- 适配手机管家 `10.5.2-260718` 及上表内已更新的应用版本
+- 恢复 MIUI 14.0.23 下 `android`、`com.android.systemui`、`miui.systemui.plugin` 与 `TileUtils` 兼容
+- 修复 **系统框架 → 其他 → 隐藏正在使用流量加速 Toast** 在 MIUI 14 失效的问题（`NotificationManagerService.tryShowToast` 兜底 + 恢复 `com.xiaomi.NetworkBoost` 作用域）
+- 新增 **系统界面 → 状态栏 → 网速指示器 → 修复开启 VPN 后网速虚高**（默认开启，排除 `lo` / `tun` 等虚拟接口）
+- 修复 `hooktool` JitPack 构建依赖与部分 HyperOS 专属 Hook 在 MIUI 14 下的报错/崩溃
 
-HyperCeiler 已停止维护 Android 11-13 的 MIUI ROM，如需使用请停留[此版本](https://github.com/ReChronoRain/Cemiuiler/releases/tag/1.3.130)
+## 使用说明
 
-## 作用域包含的应用
+1. 在 [LSPosed](https://github.com/LSPosed/LSPosed/releases) 中启用本模块并勾选上表需要的应用（建议重启手机生效）。
+2. 本仓库 Release 提供的是 **Debug 签名包**，开启“禁用软件包管理器签名验证”后可直接覆盖安装；否则需先卸载不同签名的旧版本。
+3. 反馈问题时请附带 LSPosed 日志（建议至少 Warn 等级）及对应应用版本号。
+
+## 致谢
+
+- 上游项目：[ReChronoRain/HyperCeiler](https://github.com/ReChronoRain/HyperCeiler)
+- 许可证：GNU AGPL v3.0（详见 [LICENSE](/LICENSE)）
 
 <details>
-    <summary>点击展开折叠的内容</summary>
-
-| 应用名                   | 包名                                 |
-|:----------------------|:-----------------------------------|
-| 系统框架                  | system                             |
-| 系统界面                  | com.android.systemui               |
-| 系统桌面                  | com.miui.home                      |
-| 系统更新                  | com.android.updater                |
-| Joyose                | com.xiaomi.joyose                  |
-| 小米设置                  | com.xiaomi.misettings              |
-| 安全服务 (手机管家、平板管家)      | com.miui.securitycenter            |
-| 笔记                    | com.miui.notes                     |
-| 壁纸                    | com.miui.miwallpaper               |
-| 传送门                   | com.miui.contentextension          |
-| 弹幕通知                  | com.xiaomi.barrage                 |
-| 电话                    | com.android.incallui               |
-| 电话服务                  | com.android.phone                  |
-| 电量与性能                 | com.miui.powerkeeper               |
-| 短信                    | com.android.mms                    |
-| 截屏                    | com.miui.screenshot                |
-| 日历                    | com.android.calendar               |
-| 浏览器                   | com.android.browser                |
-| 鲁班（MTB）               | com.xiaomi.mtb                     |
-| 屏幕录制                  | com.miui.screenrecorder            |
-| 权限管理服务                | com.lbe.security.miui              |
-| 设置                    | com.android.settings               |
-| 搜狗输入法小米版              | com.sohu.inputmethod.sogou.xiaomi  |
-| 天气                    | com.miui.weather2                  |
-| 互联互通服务 (投屏)           | com.milink.service                 |
-| 外部存储设备                | com.android.externalstorage        |
-| 息屏与锁屏编辑 (万象息屏)        | com.miui.aod                       |
-| 文件管理                  | com.android.fileexplorer           |
-| 系统服务组件                | com.miui.securityadd               |
-| 下载管理                  | com.android.providers.downloads.ui |
-| 下载管理程序                | com.android.providers.downloads    |
-| 相册                    | com.miui.gallery                   |
-| 小米创作                  | com.miui.creation                  |
-| 小米互传                  | com.miui.mishare.connectivity      |
-| 小米相册-编辑             | com.miui.mediaeditor               |
-| 小米云服务                 | com.miui.cloudservice              |
-| 小米智能卡                 | com.miui.tsmclient                 |
-| 讯飞输入法小米版              | com.iflytek.inputmethod.miui       |
-| 应用包管理组件               | com.miui.packageinstaller          |
-| 应用商店                  | com.xiaomi.market                  |
-| 智能助理                  | com.miui.personalassistant         |
-| 主题商店 (主题壁纸、壁纸与个性化)    | com.android.thememanager           |
-| 系统安全组件                | com.miui.guardprovider             |
-| 相机                    | com.android.camera                 |
-| 小爱翻译                  | com.xiaomi.aiasst.vision           |
-| 小爱视觉                  | com.xiaomi.scanner                 |
-| 小爱同学                  | com.miui.voiceassist               |
-| NFC 服务                | com.android.nfc                    |
-| 音质音效                  | com.miui.misound                   |
-| 备份                    | com.miui.backup                    |
-| 小米换机                  | com.miui.huanji                    |
-| MiTrustService        | com.xiaomi.trustservice            |
-| HTML 查看器                | com.android.htmlviewer             |
-| 通话管理               | com.android.server.telecom         |
-| 万能遥控                  | com.duokan.phone.remotecontroller  |
-| Analytics                  | com.miui.analytics                 |
-| 小米社区                 | com.xiaomi.vipaccount              |
-| 语音唤醒              | com.miui.voicetrigger              |
-| 录音机                      | com.android.soundrecorder          |
-| LPA                        | com.miui.euicc                     |
-
-</details>
-
-> 与 LSPosed 中推荐的作用域相同
-
-## 交流 & 反馈群组
-
-加入我们所创建的群组以反馈问题或是了解最新情况。
-
-[![badge_qgroup]][qgroup_url]
-[![badge_qguild]][qguild_url]
-[![badge_telegram]][telegram_url]
-
-## 为 HyperCeiler 贡献翻译
-
-[![Crowdin](https://badges.crowdin.net/cemiuiler/localized.svg)](https://crowdin.com/project/cemiuiler)
-
-您可以在[这里](https://crwd.in/cemiuiler)为 HyperCeiler 项目贡献翻译。
-
-> 注：当新语言翻译进度大于或等于 90% 时，将会进入合并流程，如果已添加的语言，翻译进度小于或等于源文本的 30%，将会暂时被移除，直到重新满足翻译进度大于或等于 90%
-
-## 感谢
-
-> HyperCeiler 使用了以下开源项目的部分或全部内容，感谢这些项目的开发者提供的大力支持（排名顺序不分先后）。
+    <summary>上游开源致谢</summary>
 
 - [「Accompanist」 by Android Open Source Project, Google Inc.](https://google.github.io/accompanist)
 - [「Android」 by Android Open Source Project, Google Inc.](https://source.android.google.cn/license)
@@ -172,14 +127,4 @@ HyperCeiler 已停止维护 Android 11-13 的 MIUI ROM，如需使用请停留[�
 - [「XposedBridge」 by rovo89](https://github.com/rovo89/XposedBridge)
 - [「.xlDownload」 by Kr328](https://github.com/Kr328/.xlDownload)
 
-[qgroup_url]: https://jq.qq.com/?_wv=1027&k=TedCJq8V
-
-[badge_qgroup]: https://img.shields.io/badge/QQ-群组-4DB8FF?style=for-the-badge&logo=tencentqq
-
-[qguild_url]: https://pd.qq.com/s/35ooe0ssj
-
-[badge_qguild]: https://img.shields.io/badge/QQ-频道-4991D3?style=for-the-badge&logo=tencentqq
-
-[telegram_url]: https://t.me/cemiuiler
-
-[badge_telegram]: https://img.shields.io/badge/dynamic/json?style=for-the-badge&color=2CA5E0&label=Telegram&logo=telegram&query=%24.data.totalSubs&url=https%3A%2F%2Fapi.spencerwoo.com%2Fsubstats%2F%3Fsource%3Dtelegram%26queryKey%3Dcemiuiler
+</details>

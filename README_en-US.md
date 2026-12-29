@@ -2,123 +2,78 @@
 
 <img src="/imgs/icon.png" width="160" height="160" style="display: block; margin: 0 auto;" alt="icon">
 
-# HyperCeiler
+# HyperCeiler-MIUI14
 
-### Make HyperOS/MIUI Great Again!
+### MIUI 14.0.23 (Android 13) adaptation of HyperCeiler
 
-[简体中文](/README.md)&nbsp;&nbsp;|&nbsp;&nbsp;English&nbsp;&nbsp;|&nbsp;&nbsp;[Português (Brasil)](/README_pt-BR.md)
+[简体中文](/README.md)&nbsp;&nbsp;|&nbsp;&nbsp;English
 
 </div>
 
-## Currently supported versions
+Maintained on the `a13_eol` branch of [ReChronoRain/HyperCeiler](https://github.com/ReChronoRain/HyperCeiler) (base `9bf481f5a`), adapted for **MIUI 14.0.23 (Android 13)** and its mix of system and updated apps while keeping dual-version compatibility.
 
-MIUI and HyperOS for Android 13-15
+## Target System
 
-> Note: Android 13 has basically stopped maintenance, only provides temporary support, and no longer accepts feedback.
+| Item | Version |
+|:---|:---|
+| Device | Redmi Note 12 Turbo (`marble` / `23049RAD8C`) |
+| ROM | MIUI 14.0.23 (`14.0.23.0.TMRCNXM` / Android 13 / SDK 33) |
+| Branch | `a13_eol` |
 
-## Pre-use instructions
+## Adapted App Versions
 
-Please enable HyperCeiler in [LSPosed](https://github.com/LSPosed/LSPosed/releases), then enable the corresponding feature in the HyperCeiler app and restart the scope (root access required).
+| App | Package | Adapted Version |
+|:---|:---|:---|
+| System Framework | `android` (`system`) | Android 13 (`33`) / MIUI 14.0.23 |
+| System UI | `com.android.systemui` | `20220714.0` (`202207140`) |
+| Control Center Plugin | `miui.systemui.plugin` | `14.0.0.93.0` (`140009300`) |
+| Security | `com.miui.securitycenter` | `10.5.2-260718.0.1` (`40001052`) |
+| Settings | `com.android.settings` | `13` (`33`) |
+| NetworkBoost | `com.xiaomi.NetworkBoost` | `13` (`33`) |
+| Battery & Performance | `com.miui.powerkeeper` | `4.2.00` (`40200`) |
+| System Service Plugin | `com.miui.securityadd` | `9.11.40-230328.0.1` (`91140`) |
+| GetApps | `com.xiaomi.market` | `4.54.1` (`40005121`) |
+| Mi AI Translate | `com.xiaomi.aiasst.vision` | `5.2.0.0` (`500002000`) |
+| Gallery | `com.miui.gallery` | `3.5.7.10` (`403690`) |
+| Screenshot | `com.miui.screenshot` | `RELEASE-1.4.34-12151541` (`10400034`) |
+| Xiaomi Share | `com.miui.mishare.connectivity` | `2.16.0` (`21600`) |
+| Smart Cards | `com.miui.tsmclient` | `25.06.13.1.f` (`1755`) |
+| Messaging | `com.android.mms` | `14.0.0.16` (`14000016`) |
+| Backup | `com.miui.backup` | `6.4.0.4` (`6403`) |
+| Security Components | `com.miui.guardprovider` | `1.5.0-20221228.0` (`152`) |
+| Joyose | `com.xiaomi.joyose` | `2.2.74` (`274`) |
+| Mi Settings | `com.xiaomi.misettings` | `2.9.9.42` (`230222013`) |
+| Xiaomi Cloud | `com.miui.cloudservice` | `1.12.0.0.60` (`112000060`) |
+| Permissions | `com.lbe.security.miui` | `1.8.3` (`183`) |
+| InCallUI | `com.android.incallui` | `1.0.34` (`202`) |
+| Phone Service | `com.android.phone` | `13` (`33`) |
+| NFC Service | `com.android.nfc` | `13` (`33`) |
+| External Storage | `com.android.externalstorage` | `13` (`33`) |
+| HTML Viewer | `com.android.htmlviewer` | `13` (`33`) |
 
-This module <b>does not support</b> `third-party MIUI/Xiaomi HyperOS ROMs with a lot of modifications`, `system software with a lot of modifications`, and some `international MIUI/Xiaomi HyperOS ROMs`.
+> `com.miui.rom` (resource-only package) and `com.xiaomi.mirror` (`UnlockMiuiPlus` not restored) are not required. Unlisted apps are out of scope for this device adaptation.
 
-Currently, HyperCeiler is adapted for Xiaomi HyperOS 2.0 mobile devices based on Android 15. The coverage isn't very comprehensive and requires ongoing testing and improvements.
+## Key Changes vs Upstream
 
-Before submitting feedback, please pay attention to whether there is already the same feedback to avoid causing trouble to developers. Spending the same energy reading the same feedback is a waste of time.
+- Adapted Security `10.5.2-260718` and updated apps listed above
+- Restored MIUI 14.0.23 compatibility for `android`, `com.android.systemui`, `miui.systemui.plugin`, and `TileUtils`
+- Fixed **System Framework → Other → Hide LinkTurbo toast** on MIUI 14 (`NotificationManagerService.tryShowToast` fallback + restored `com.xiaomi.NetworkBoost` scope)
+- Added **System UI → Status bar → Network speed indicator → Fix inflated speed with VPN** (ON by default; excludes `lo`, `tun`, and virtual interfaces)
+- Fixed `hooktool` JitPack dependency and guarded HyperOS-only hooks against crashes/errors on MIUI 14
 
-HyperCeiler has stopped maintaining MIUI ROM for Android 11-13. If you want to use it, please stay at [this version](https://github.com/ReChronoRain/Cemiuiler/releases/tag/1.3.130).
+## Usage
 
-## Supported apps
+1. Enable this module in [LSPosed](https://github.com/LSPosed/LSPosed/releases), check the apps listed above, and reboot.
+2. Releases are **Debug-signed** APKs. Install directly with signature verification disabled, or uninstall any differently signed build first.
+3. Include LSPosed logs (Warn or lower) and target app versions when reporting issues.
+
+## Credits
+
+- Upstream: [ReChronoRain/HyperCeiler](https://github.com/ReChronoRain/HyperCeiler)
+- License: GNU AGPL v3.0 (see [LICENSE](/LICENSE))
 
 <details>
-    <summary>Click to see supported apps</summary>
-
-| App name                   | Package name                       |
-|:---------------------------|:-----------------------------------|
-| System Framework           | system                             |
-| System UI                  | com.android.systemui               |
-| System launcher            | com.miui.home                      |
-| Updater                    | com.android.updater                |
-| Joyose                     | com.xiaomi.joyose                  |
-| Mi Settings                | com.xiaomi.misettings              |
-| Security                   | com.miui.securitycenter            |
-| Notes                      | com.miui.notes                     |
-| Wallpaper                  | com.miui.miwallpaper               |
-| Taplus                     | com.miui.contentextension          |
-| Bullet screen notification | com.xiaomi.barrage                 |
-| Phone                      | com.android.incallui               |
-| Phone Service              | com.android.phone                  |
-| Battery and performance    | com.miui.powerkeeper               |
-| Messaging                  | com.android.mms                    |
-| Screenshot                 | com.miui.screenshot                |
-| Calendar                   | com.android.calendar               |
-| Browser                    | com.android.browser                |
-| Rueban (MTB)               | com.xiaomi.mtb                     |
-| Screen Recorder            | com.miui.screenrecorder            |
-| Permissions                | com.lbe.security.miui              |
-| Settings                   | com.android.settings               |
-| Sogou Keyboard for MIUI    | com.sohu.inputmethod.sogou.xiaomi  |
-| Weather                    | com.miui.weather2                  |
-| Cast                       | com.milink.service                 |
-| External Storage           | com.android.externalstorage        |
-| Always-on display          | com.miui.aod                       |
-| File Manager               | com.android.fileexplorer           |
-| System service plugin      | com.miui.securityadd               |
-| Downloads                  | com.android.providers.downloads.ui |
-| Downloads                  | com.android.providers.downloads    |
-| Gallery                    | com.miui.gallery                   |
-| Mi Canvas                  | com.miui.creation                  |
-| Xiaomi Share               | com.miui.mishare.connectivity      |
-| Gallery Editor             | com.miui.mediaeditor               |
-| Xiaomi Cloud               | com.miui.cloudservice              |
-| Smart cards                | com.miui.tsmclient                 |
-| iFlytek IME for MIUI       | com.iflytek.inputmethod.miui       |
-| Package installer          | com.miui.packageinstaller          |
-| GetApps                    | com.xiaomi.market                  |
-| App vault                  | com.miui.personalassistant         |
-| Themes                     | com.android.thememanager           |
-| System security components | com.miui.guardprovider             |
-| Camera                     | com.android.camera                 |
-| Mi AI Translate            | com.xiaomi.aiasst.vision           |
-| Scanner                    | com.xiaomi.scanner                 |
-| Mi AI                      | com.miui.voiceassist               |
-| NFC Service                | com.android.nfc                    |
-| Earphones                  | com.miui.misound                   |
-| Backup                     | com.miui.backup                    |
-| Mi Mover                   | com.miui.huanji                    |
-| MiTrustService             | com.xiaomi.trustservice            |
-| HTML Viewer                | com.android.htmlviewer             |
-| Manage calls               | com.android.server.telecom         |
-| Mi Remote                  | com.duokan.phone.remotecontroller  |
-| Analytics                  | com.miui.analytics                 |
-| Xiaomi Community           | com.xiaomi.vipaccount              |
-| Voice Trigger              | com.miui.voicetrigger              |
-| Sound Recorder             | com.android.soundrecorder          |
-| LPA                        | com.miui.euicc                     |
-
-</details>
-
-> All scopes above are active in LSPosed
-
-## Chat & Feedback Group
-
-Join our group to report issues or get the latest updates.
-
-[![badge_qgroup]][qgroup_url]
-[![badge_qguild]][qguild_url]
-[![badge_telegram]][telegram_url]
-
-## Translation contributions
-
-[![Crowdin](https://badges.crowdin.net/cemiuiler/localized.svg)](https://crowdin.com/project/cemiuiler)
-
-You can provide translations for the HyperCeiler project [here](https://crwd.in/cemiuiler).
-
-> Note: When the translation progress of the new language is greater than or equal to 90%, it will enter the merge process. If the translation progress of the added language is less than or equal to 30% of the source text, it will be temporarily removed until the translation progress is greater than or equal to 90%.
-
-## Thanks!
-
-> <b>HyperCeiler</b> uses some or all of the following projects, thanks to the developers of these projects for their support (in no particular order).
+    <summary>Upstream Open Source Credits</summary>
 
 - [「Accompanist」 by Android Open Source Project, Google Inc.](https://google.github.io/accompanist)
 - [「Android」 by Android Open Source Project, Google Inc.](https://source.android.google.cn/license)
@@ -172,14 +127,4 @@ You can provide translations for the HyperCeiler project [here](https://crwd.in/
 - [「XposedBridge」 by rovo89](https://github.com/rovo89/XposedBridge)
 - [「.xlDownload」 by Kr328](https://github.com/Kr328/.xlDownload)
 
-[qgroup_url]: https://jq.qq.com/?_wv=1027&k=TedCJq8V
-
-[badge_qgroup]: https://img.shields.io/badge/QQ-group-4DB8FF?style=for-the-badge&logo=tencentqq
-
-[qguild_url]: https://pd.qq.com/s/35ooe0ssj
-
-[badge_qguild]: https://img.shields.io/badge/QQ-Channel-4991D3?style=for-the-badge&logo=tencentqq
-
-[telegram_url]: https://t.me/cemiuiler
-
-[badge_telegram]: https://img.shields.io/badge/dynamic/json?style=for-the-badge&color=2CA5E0&label=Telegram&logo=telegram&query=%24.data.totalSubs&url=https%3A%2F%2Fapi.spencerwoo.com%2Fsubstats%2F%3Fsource%3Dtelegram%26queryKey%3Dcemiuiler
+</details>
